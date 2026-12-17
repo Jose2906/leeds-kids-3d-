@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leeds Kids · Probador virtual</title>
+<meta name="claude:search" content="Borrador de un probador virtual para la tienda de ropa infantil Leeds Kids. Las tarjetas de vidrio de cinco conjuntos giran en arco alrededor de un avatar 3D estilo Pixar; al elegir uno, una línea de escaneo lo viste con ese conjunto. Fondo de la plaza de Ciudad Leeds desenfocada, barra de pestañas, riel de iconos y tarjeta de compra con tallas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--ease:cubic-bezier(.2,.8,.2,1);--sans:"Inter",system-ui,-apple-system,sans-serif;--MH:min(78vh,62vw);--CW:200px;--AR:615/1460}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{background:#e9e4dc;color:#fff;font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+@media (pointer:fine){html,body,button,a{cursor:none}}
+@media (max-width:767px){:root{--MH:min(52vh,108vw)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.glass{background:linear-gradient(155deg,rgba(250,248,245,.30),rgba(150,144,136,.20) 48%,rgba(205,200,192,.24));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.12),0 20px 50px -24px rgba(40,30,20,.45)}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+
+<style>
+.room{position:fixed;inset:-3%;background:url(img/ciudad.jpg) center/cover;filter:blur(2.5px) saturate(1.05);transform:scale(1.08);will-change:transform}
+.room::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,rgba(255,252,246,.10),rgba(40,30,20,.16))}
+.ghost{position:fixed;left:50%;top:calc(50% - var(--MH)*.42);z-index:2;transform:translateX(-50%);font:900 calc(var(--MH)*.42)/.8 var(--sans);letter-spacing:-.04em;color:rgba(255,255,255,.3);-webkit-text-stroke:1px rgba(255,255,255,.35);text-shadow:0 1px 0 rgba(255,255,255,.35);white-space:nowrap;pointer-events:none}
+.ghost span{display:inline-block}
+</style>
+<div class="room" id="room"></div>
+<div class="ghost" id="ghost" aria-hidden="true"><span>K</span><span>I</span><span>D</span><span>S</span></div>
+
+<style>
+.tabs{position:fixed;left:50%;top:4.2vh;transform:translateX(-50%);z-index:30;display:flex;gap:2px;padding:5px;border-radius:999px}
+.tabs button{position:relative;z-index:1;height:38px;padding:0 22px;border-radius:999px;font:500 14px var(--sans);color:rgba(30,30,32,.72);white-space:nowrap;transition:color .4s var(--ease)}
+.tabs button.on{color:#111}
+.pill{position:absolute;top:5px;left:0;height:38px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px -6px rgba(0,0,0,.3);transition:transform .6s var(--ease),width .6s var(--ease)}
+.rail{position:fixed;left:max(18px,1.8vw);top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px;padding:8px;border-radius:999px}
+.rail a,.rail button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:rgba(30,30,32,.8);transition:background .3s}
+.rail a:hover,.rail button:hover{background:rgba(255,255,255,.35)}
+.rail .on{background:rgba(255,255,255,.9);color:#111}
+.rail svg{width:20px;height:20px}
+.brand{position:fixed;left:max(18px,1.8vw);top:4.2vh;z-index:30;height:48px;display:flex;align-items:center;font:800 15px var(--sans);letter-spacing:.02em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.brand sup{font-size:9px}
+@media (max-width:767px){
+ .tabs{top:12px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+ .tabs button{height:32px;padding:0 13px;font-size:12px}.pill{height:32px}
+ .rail{left:10px;top:auto;bottom:calc(4.6vh + 150px);transform:none}.rail a,.rail button{width:34px;height:34px}
+ .brand{display:none}}
+</style>
+<div class="brand">LEEDS KID'S<sup>®</sup></div>
+<nav class="tabs glass" id="tabs" aria-label="Categorías">
+ <span class="pill" id="pill"></span>
+ <button class="on">Conjuntos</button><button>Camisetas</button><button>Personajes</button><button>Calzado</button><button>Accesorios</button>
+</nav>
+<nav class="rail glass" aria-label="Accesos">
+ <button class="on" aria-label="Probador"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 3 3 6.2l1.9 4 2.1-.9V21h10V9.3l2.1.9L21 6.2 15.5 3a3.6 3.6 0 0 1-7 0Z"/></svg></button>
+ <a href="https://leedskids.com.co/" aria-label="Tienda y carrito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h13l-1.5 9h-10zM6 7 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></a>
+ <a href="https://leedskids.com.co/ciudad" aria-label="Ciudad Leeds 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V4l7 3v14M15 21v-9l6 2v7M2 21h20"/></svg></a>
+ <button aria-label="Perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+</nav>
+
+<style>
+.stage{position:fixed;inset:0;z-index:10;touch-action:pan-y}
+.arc{position:absolute;left:50%;top:50%;width:0;height:0}
+.card{position:absolute;left:calc(var(--CW)*-.5);top:calc(var(--CW)*-.71);width:var(--CW);height:calc(var(--CW)*1.42);border-radius:22px;overflow:hidden;will-change:transform,opacity,filter}
+.card .g{position:absolute;left:8%;right:8%;top:5%;height:66%;background:center/contain no-repeat;filter:drop-shadow(0 14px 14px rgba(40,30,20,.22));pointer-events:none}
+.card .nm{position:absolute;left:0;right:0;bottom:17%;text-align:center;font:500 calc(var(--CW)*.068) var(--sans);text-shadow:0 1px 8px rgba(0,0,0,.18);pointer-events:none}
+.card .pr{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:700 calc(var(--CW)*.095) var(--sans);text-shadow:0 1px 8px rgba(0,0,0,.18);pointer-events:none}
+.card .sheen{position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%);transform:translateX(-120%);pointer-events:none}
+.card.shine .sheen{animation:sheen 1s var(--ease)}
+@keyframes sheen{to{transform:translateX(120%)}}
+.model{position:fixed;left:50%;bottom:0;transform:translateX(-50%);height:var(--MH);aspect-ratio:var(--AR);z-index:50;pointer-events:none}
+.model .fig{position:absolute;inset:0;background:bottom center/contain no-repeat}
+#mCur{visibility:hidden}
+#mNext{clip-path:inset(0 0 100% 0)}
+.model .grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.22) 5px 6px);mix-blend-mode:screen;clip-path:inset(0 0 100% 0)}
+.model .scan{position:absolute;left:-14%;width:128%;height:2px;top:0;opacity:0;background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent);box-shadow:0 0 18px 4px rgba(255,255,255,.75),0 0 60px 10px rgba(190,225,255,.45)}
+.model .scan::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:calc(var(--MH)*.12);background:linear-gradient(to top,rgba(220,238,255,.32),transparent)}
+.arrow{position:fixed;top:50%;z-index:30;width:46px;height:46px;margin-top:-23px;border-radius:50%;display:grid;place-items:center;color:#222}
+.arrow svg{width:16px;height:16px}
+#prev{right:calc(max(18px,1.8vw) + 76px)}#next{right:max(18px,1.8vw)}
+@media (max-width:767px){.arrow{display:none}.model{bottom:calc(4.6vh + 170px)}.arc{top:38%}}
+</style>
+<div class="stage" id="stage"><div class="arc" id="arc"></div></div>
+<div class="model" aria-live="polite"><div class="fig" id="mCur"></div><div class="fig" id="mNext"></div><div class="grid" id="grid"></div><div class="scan" id="scan"></div></div>
+<button class="arrow glass" id="prev" aria-label="Conjunto anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>
+<button class="arrow glass" id="next" aria-label="Conjunto siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg></button>
+
+<style>
+.buy{position:fixed;left:50%;bottom:4.6vh;transform:translateX(-50%);z-index:60;width:min(680px,calc(100vw - 32px));display:flex;align-items:center;gap:20px;padding:12px 14px 12px 12px;border-radius:24px;text-shadow:0 1px 6px rgba(0,0,0,.18)}
+.thumb{flex:none;width:64px;height:64px;border-radius:14px;background:rgba(255,255,255,.3);overflow:hidden;position:relative}
+.thumb i{position:absolute;inset:6px;background:center/contain no-repeat}
+.info{flex:1 1 130px}
+.ln{height:1.15em;overflow:hidden;position:relative}
+.ln span{display:block;white-space:nowrap}
+.nmB{font:600 16px var(--sans)}.prB{font:500 14px var(--sans);opacity:.9;margin-top:4px}
+.prB s{opacity:.7;margin-left:6px;font-weight:400}
+.sizes small{display:block;font:500 12px var(--sans);opacity:.85;margin-bottom:6px}
+.chips{display:flex;gap:5px}
+.chips button{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font:600 11px var(--sans);transition:transform .2s,background .3s,color .3s}
+.chips button.on{background:#fff;color:#111;text-shadow:none}
+.chips button:active{transform:scale(.9)}
+.cta{flex:none;height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#111;font:700 14px var(--sans);display:grid;place-items:center;text-shadow:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
+@media (max-width:767px){.buy{flex-wrap:wrap;gap:12px}.info{flex:1 1 auto}.sizes{order:3;width:100%}.chips{justify-content:space-between}.cta{height:40px;padding:0 16px}}
+</style>
+<div class="buy glass" id="buy">
+ <div class="thumb"><i id="thumbI"></i></div>
+ <div class="info"><div class="ln nmB" id="nmB"><span></span></div><div class="ln prB" id="prB"><span></span></div></div>
+ <div class="sizes"><small>Talla</small><div class="chips" id="chips"></div></div>
+ <a class="cta" id="cta" href="https://leedskids.com.co/">Comprar</a>
+</div>
+
+<style>
+.cur{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:100;pointer-events:none;display:none}
+@media (pointer:fine){.cur{display:block}}
+.cur .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);transition:transform .5s var(--ease),background .5s var(--ease)}
+.cur .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;transition:transform .4s var(--ease)}
+.cur .t{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;font:700 10px var(--sans);letter-spacing:.12em;white-space:nowrap;transition:transform .45s var(--ease),opacity .45s var(--ease)}
+.cur .t1{color:#111}.cur .t2{color:#fff}
+.cur.try .ring{transform:scale(1.5);background:rgba(255,255,255,.92)}.cur.try .dot{transform:scale(0)}.cur.try .t1{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.cur.drag .ring{transform:scale(1.2)}.cur.drag .dot{transform:scale(0)}.cur.drag .t2{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.cur.btn .ring{transform:scale(.6)}
+.cur.down .ring{transform:scale(1.05)}
+.note{position:fixed;right:max(18px,1.8vw);top:4.2vh;z-index:30;height:48px;display:flex;align-items:center;font:500 12px var(--sans);color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(0,0,0,.3)}
+@media (max-width:767px){.note{display:none}}
+</style>
+<div class="cur" id="cur" aria-hidden="true"><div class="ring"></div><div class="dot"></div><div class="t t1">PROBAR</div><div class="t t2">ARRASTRA</div></div>
+<div class="note">Borrador · fotos de la tienda</div>
+
+<script>
+{
+const ITEMS=[
+ {id:'everyday',n:'Every Day',p:110000,a:139900},
+ {id:'human',n:'Human',p:110000,a:139900},
+ {id:'brilliant',n:'Brilliant Mind',p:110000,a:139900},
+ {id:'staywild',n:'Stay Wild',p:110000,a:139900},
+ {id:'airjumping',n:'Air Jumping',p:110000,a:139900}];
+const TALLAS=['2','4','6','8','10','12','14','16'];
+const N=ITEMS.length,NC=N*2,$=s=>document.getElementById(s);
+const money=v=>'$'+v.toLocaleString('es-CO');
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const isPhone=()=>innerWidth<768;
+const mod=(a,b)=>((a%b)+b)%b;
+/* tarjetas */
+const arc=$('arc'),cards=[];
+for(let i=0;i<NC;i++){const it=ITEMS[i%N],c=document.createElement('div');c.className='card glass';c.dataset.i=i;
+ const g=document.createElement('div');g.className='g';g.style.backgroundImage=`url(img/prenda_${it.id}.webp)`;
+ const nm=document.createElement('div');nm.className='nm';nm.textContent=it.n;
+ const pr=document.createElement('div');pr.className='pr';pr.textContent=money(it.p);
+ const sh=document.createElement('div');sh.className='sheen';
+ c.append(g,nm,pr,sh);c.addEventListener('pointerenter',()=>{if(RM)return;c.classList.remove('shine');void c.offsetWidth;c.classList.add('shine')});
+ arc.append(c);cards.push({el:c,seed:i*1.7})}
+/* precarga */
+ITEMS.forEach(it=>{new Image().src=`img/avatar_${it.id}.webp`});
+/* medidas */
+let W=innerWidth,H=innerHeight,XS=[],CW=200;
+function size(){W=innerWidth;H=innerHeight;CW=isPhone()?Math.min(W*.3,170):Math.min(W*.148,H*.33);document.documentElement.style.setProperty('--CW',CW+'px');
+ XS=(isPhone()?[0,.36,.5,.56,.6,.62]:[0,.215,.345,.432,.49,.52]).map(v=>v*W);movePill(false)}
+function xAt(a){const i=Math.min(4,Math.floor(a)),f=a-i;return a>=5?XS[5]:XS[i]+(XS[i+1]-XS[i])*f}
+/* pestañas */
+const tabs=[...$('tabs').querySelectorAll('button')],pill=$('pill');
+function movePill(anim){const on=tabs.find(b=>b.classList.contains('on'));if(!on)return;if(!anim)pill.style.transition='none';pill.style.width=on.offsetWidth+'px';pill.style.transform=`translateX(${on.offsetLeft}px)`;if(!anim){void pill.offsetWidth;pill.style.transition=''}}
+tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.classList.toggle('on',x===b));movePill(true);target+=N}));
+/* tallas */
+let talla='8';const chips=$('chips');
+TALLAS.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-label','Talla '+t);if(t===talla)b.classList.add('on');b.onclick=()=>{talla=t;[...chips.children].forEach(x=>x.classList.toggle('on',x===b))};chips.append(b)});
+/* estado del arco */
+let pos=0,target=0,intro=RM?1:0,shown=-1,drag=null,sx=0,sy=0,psx=0,psy=0;
+const room=$('room'),ghost=$('ghost'),letters=[...ghost.children];
+/* texto que rueda */
+function roll(box,txt,html){const old=box.firstElementChild,nw=document.createElement('span');if(html)nw.innerHTML=txt;else nw.textContent=txt;
+ if(RM||!old||!old.textContent){box.replaceChildren(nw);return}
+ nw.style.position='absolute';nw.style.left='0';nw.style.top='0';box.append(nw);
+ const o={duration:620,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'};
+ old.animate([{transform:'translateY(0)'},{transform:'translateY(-110%)'}],o).onfinish=()=>{old.remove();nw.style.position='';};
+ nw.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],o)}
+/* prueba de ropa con escaneo */
+const mCur=$('mCur'),mNext=$('mNext'),grid=$('grid'),scan=$('scan');let anims=[];
+function tryOn(k){shown=k;const it=ITEMS[k];
+ roll($('nmB'),'Conjunto '+it.n);roll($('prB'),money(it.p)+'<s>'+money(it.a)+'</s>',true);
+ const th=$('thumbI');th.style.backgroundImage=`url(img/prenda_${it.id}.webp)`;if(!RM)th.animate([{transform:'translateY(70%) scale(.8)'},{transform:'none'}],{duration:650,easing:'cubic-bezier(.2,.8,.2,1)'});
+ $('cta').href='https://leedskids.com.co/';
+ anims.forEach(a=>a.cancel());anims=[];
+ const url=`url(img/avatar_${it.id}.webp)`;mNext.style.backgroundImage=url;
+ const done=()=>{mCur.style.backgroundImage=url;mCur.style.visibility='visible';anims.forEach(a=>a.cancel());anims=[];mNext.style.clipPath='inset(0 0 100% 0)'};
+ if(RM){done();return}
+ const e='cubic-bezier(.65,0,.35,1)';
+ const a1=mNext.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}],{duration:950,easing:e,fill:'forwards'});
+ const a2=grid.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0 0)',offset:.5},{clipPath:'inset(100% 0 0 0)'}],{duration:1092,easing:e,fill:'forwards'});
+ const a3=scan.animate([{top:'0%',transform:'scaleX(.2)',opacity:0},{top:'6%',transform:'scaleX(1)',opacity:1,offset:.08},{top:'94%',transform:'scaleX(1)',opacity:1,offset:.92},{top:'100%',transform:'scaleX(.2)',opacity:0}],{duration:950,easing:e,fill:'forwards'});
+ const a4=mNext.animate([{transform:'scale(1.012)'},{transform:'scale(1)'}],{duration:1250,easing:'ease-out'});
+ anims=[a1,a2,a3,a4];a1.onfinish=done}
+/* entrada */
+const stage=$('stage');let wheelAcc=0,wheelT=0;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,p0:pos,t:performance.now(),lx:e.clientX,v:0,moved:0,card:e.target.closest('.card')};stage.setPointerCapture(e.pointerId);cur.classList.add('down')});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,now=performance.now(),dt=Math.max(1,now-drag.t);drag.v=(e.clientX-drag.lx)/dt;drag.lx=e.clientX;drag.t=now;drag.moved=Math.max(drag.moved,Math.abs(dx));pos=drag.p0-dx/XS[1];target=pos});
+stage.addEventListener('pointerup',e=>{if(!drag)return;cur.classList.remove('down');
+ if(drag.moved<6&&drag.card){const i=+drag.card.dataset.i,u=mod(i-pos+5,10)-5;target=Math.round(pos+u)}
+ else target=Math.round(pos-drag.v*3.2);drag=null});
+stage.addEventListener('pointercancel',()=>{drag=null;target=Math.round(pos)});
+addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;wheelAcc+=d;const now=performance.now();if(Math.abs(wheelAcc)>60&&now-wheelT>260){target+=Math.sign(wheelAcc);wheelAcc=0;wheelT=now}},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){target++;e.preventDefault()}else if(e.key==='ArrowLeft'){target--;e.preventDefault()}});
+$('next').onclick=()=>target++;$('prev').onclick=()=>target--;
+/* cursor */
+const cur=$('cur');let cx=W/2,cy=H/2,tx=cx,ty=cy;
+addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;psx=e.clientX/W-.5;psy=e.clientY/H-.5;
+ const t=e.target;cur.classList.toggle('try',!!(t.closest&&t.closest('.card'))&&!drag);cur.classList.toggle('btn',!!(t.closest&&t.closest('button,a')));cur.classList.toggle('drag',!!drag||(t===stage));});
+/* animación */
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ if(!drag)pos=RM?target:pos+(target-pos)*.11;
+ if(intro<1)intro=Math.min(1,intro+.012);const ie=1-Math.pow(1-intro,3);
+ sx+=(psx-sx)*.06;sy+=(psy-sy)*.06;
+ cards.forEach((c,i)=>{const u=mod(i-pos+5,10)-5,a=Math.abs(u),sg=Math.sign(u);let s,z,op=1,ry,bl=0;
+  if(a<1){s=.55+.45*a;z=-260*(1-a);op=a;ry=-sg*16*a}
+  else{s=1/(1+.3*Math.pow(a-1,1.15));z=-110*(a-1);ry=-sg*(16+9*Math.min(2,a-1));bl=Math.max(0,a-1.6)*2.4}
+  if(a>3.4)op=Math.max(0,1-(a-3.4)/.8);
+  const bob=RM?0:Math.sin(t*1.1+c.seed)*H*.006*Math.min(1,a),x=sg*xAt(a)*ie,y=bob-(1-s)*H*.04;ry+=sx*10;
+  const el=c.el;op*=ie;
+  el.style.transform=`translate(${x}px,${y}px) perspective(1300px) translateZ(${z}px) rotateY(${ry}deg) rotateX(${-sy*6}deg) scale(${s*(.6+.4*ie)})`;
+  el.style.opacity=op;el.style.filter=bl>0?`blur(${bl}px)`:'none';el.style.zIndex=a<1?1:Math.round(100-10*a);el.style.visibility=op<.01?'hidden':'visible'});
+ room.style.transform=`translate3d(${-sx*22}px,${-sy*14}px,0) scale(${1.08-.03*ie})`;
+ ghost.style.transform=`translate(calc(-50% - ${sx*40}px),${-sy*16}px)`;
+ letters.forEach((l,i)=>l.style.transform=`translateY(${(1-ie)*(60+30*i)}px)`);
+ if(!drag&&Math.abs(target-pos)<.02){const k=mod(Math.round(target),N);if(k!==shown)tryOn(k)}
+ cx+=(tx-cx)*.22;cy+=(ty-cy)*.22;cur.style.transform=`translate(${cx}px,${cy}px)`;
+ requestAnimationFrame(frame)}
+size();addEventListener('resize',size);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
