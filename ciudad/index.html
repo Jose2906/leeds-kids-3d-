@@ -568,7 +568,8 @@ function gaAnim(dt,spd,air){
  else if(spd<.3)gaPlay('Idle',.3);else if(spd>5.6)gaPlay('Running',.2);else gaPlay('Walking',.2);
  GA.air=air;const w=GA.A.Walking,r=GA.A.Running;
  if(w)w.timeScale=Math.min(1.6,Math.max(.7,spd/AVATAR.vw));if(r)r.timeScale=Math.min(1.5,Math.max(.9,spd/AVATAR.vr));
- GA.mix.update(dt)}
+ GA.mix.update(dt);
+ const T=GA.arm;if(T){T.L.quaternion.multiply(T.qL);T.R.quaternion.multiply(T.qR);T.L2.quaternion.multiply(T.q2L);T.R2.quaternion.multiply(T.q2R);T.L3.quaternion.multiply(T.q3L);T.R3.quaternion.multiply(T.q3R)}}
 function gaShader(m){
  const U=GA.U={uOn:{value:0},uMap:{value:null},uF:{value:null},uB:{value:null},uS:{value:null},uHasB:{value:0},
   uCF:{value:new THREE.Vector4()},uCB:{value:new THREE.Vector4()},uCS:{value:new THREE.Vector4()},
@@ -590,7 +591,7 @@ bool lkBg(vec3 c){float lo=min(c.r,min(c.g,c.b));return lo>.8&&max(c.r,max(c.g,c
 function gaImgTex(im){const t=new THREE.Texture(im);t.anisotropy=ANI;t.needsUpdate=true;return t}
 function gaColorTex(col){const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,2,2);return new THREE.CanvasTexture(c)}
 function gaDress(p){const U=GA.U;if(!U)return;const tk=++GA.tok;if(!p){U.uOn.value=0;return}
- const Z=ZONA;U.uCF.value.fromArray(Z.camFrente);U.uCB.value.fromArray(Z.camEspalda);U.uCS.value.fromArray(Z.short);
+ const Z=ZONA;U.uCF.value.fromArray(Z.camFrente);U.uCB.value.fromArray(Z.camEspalda);U.uCS.value.set(Z.short[0]+.025,Z.short[1]+.012,Z.short[2]-.05,Z.short[3]-.03);
  Promise.all([ldImg(imgURL(p.foto)),ldImg(imgURL(p.fotoEspalda)).catch(()=>null)]).then(([f,b])=>{if(tk!==GA.tok)return;
   U.uF.value=gaImgTex(f);U.uS.value=U.uF.value;U.uB.value=b?gaImgTex(b):U.uF.value;U.uHasB.value=b?1:0;
   U.uSl.value.set(avgC(f,Z.manga)).convertSRGBToLinear();U.uSh.value.set(avgC(f,Z.colorShort)).convertSRGBToLinear();U.uTe.value.set(avgC(f,Z.tela)).convertSRGBToLinear();
@@ -607,6 +608,10 @@ if(THREE.GLTFLoader){const mapT=new THREE.TextureLoader().load(AVATAR.mapa,t=>{t
   GA.mix=new THREE.AnimationMixer(root);
   g.animations.forEach(c=>{if(c.name==='Jump')c.tracks=c.tracks.filter(t=>!/Hips\.position$/.test(t.name));
    const a=GA.mix.clipAction(c);if(c.name==='Jump'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}GA.A[c.name]=a});
+  {const b=n=>root.getObjectByName('mixamorig'+n),A=window.LK_ARMTEST||{ax:'z',a:-.28,f:1.3},ax=new THREE.Vector3(A.ax==='x'?1:0,A.ax==='y'?1:0,A.ax==='z'?1:0);
+  const Y=new THREE.Vector3(0,1,0),Q=(v,a)=>new THREE.Quaternion().setFromAxisAngle(v,a);
+  if(b('LeftArm')&&b('RightArm')&&b('LeftForeArm')&&b('LeftHand'))GA.arm={L:b('LeftArm'),R:b('RightArm'),qL:Q(ax,A.a),qR:Q(ax,-A.a),
+   L2:b('LeftForeArm'),R2:b('RightForeArm'),q2L:Q(Y,A.f||0),q2R:Q(Y,-(A.f||0)),L3:b('LeftHand'),R3:b('RightHand'),q3L:Q(Y,A.h||0),q3R:Q(Y,-(A.h||0))}}
   hero.add(root);rig.visible=false;GA.root=root;GA.ok=true;gaPlay('Idle',0);if(wearing)gaDress(wearing);
   window.LK_AVATAR='ok';window.LKGA=GA},undefined,e=>{console.warn('No se pudo cargar el avatar 3D',e);window.LK_AVATAR='error'})}
 function heroAnim(dt,spd,air,t){if(GA.ok){gaAnim(dt,spd,air);return}const run=spd>5.6,a=Math.min(1,spd/4.2)*(run?1:.8);ph+=dt*(run?10.5:7.6)*Math.min(1,spd/2.5+.2);const s=Math.sin(ph),c=Math.cos(ph);
