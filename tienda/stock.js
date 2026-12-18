@@ -9,6 +9,7 @@
 (function () {
   if (window.__lkStock) return;
   window.__lkStock = 1;
+  if (/^\/ciudad/i.test(location.pathname)) return; // la ciudad 3D no se toca
 
   var ACTIVO = false; // true = visible para todos los clientes
 
