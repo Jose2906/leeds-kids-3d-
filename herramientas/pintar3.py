@@ -15,13 +15,13 @@ cov=V['f']['cov']
 # ampliar la zona de ropa: dobladillos y bordes que el mapa viejo no marcaba (tela blanca o gris oscura del muñeco base, pegada a la ropa)
 _lab=cv2.cvtColor(np.clip(base,0,255).astype(np.uint8),cv2.COLOR_RGB2LAB).astype(np.float32)
 _chroma=np.hypot(_lab[...,1]-128,_lab[...,2]-128); _L=_lab[...,0]
-_cand=cov&~ropa&(_chroma<14)&((_L>185)|(_L<95))
+_cand=cov&~ropa&(_chroma<18)&((_L>165)|(_L<95))
 _src=np.argwhere(ropa&cov); _idx=np.random.RandomState(0).choice(len(_src),min(300000,len(_src)),replace=False); _src=_src[_idx]
 _tree=cKDTree(P[_src[:,0],_src[:,1]]); _c=np.argwhere(_cand)
 _d,_i=_tree.query(P[_c[:,0],_c[:,1]],k=1)
-_near=_d<0.018
+_near=_d<0.035
 _cc=_c[_near]; _rr=reg[_src[_i[_near],0],_src[_i[_near],1]]
-_grpOK=np.where(_rr<=3,_L[_cc[:,0],_cc[:,1]]>185,_L[_cc[:,0],_cc[:,1]]<95)
+_grpOK=np.where(_rr<=3,_L[_cc[:,0],_cc[:,1]]>165,_L[_cc[:,0],_cc[:,1]]<95)
 _cc=_cc[_grpOK]; reg[_cc[:,0],_cc[:,1]]=_rr[_grpOK]
 ropa=(reg>=1)&(reg<=5)
 DELIGHT=True
