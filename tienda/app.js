@@ -37,7 +37,7 @@
     var n = 0, iv = setInterval(function () { mira(); if (++n > 120) clearInterval(iv); }, 500);
   })();
 
-  var PERCHERO_PARA_TODOS = false;
+  var PERCHERO_PARA_TODOS = true;
   var BASE = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/perchero/';
   var V = Math.floor(Date.now() / 3e5); // cambia cada 5 minutos: siempre la versión nueva
 
