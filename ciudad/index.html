@@ -256,13 +256,16 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}cat
 
 /* ---------- motor ---------- */
 const cv=$('#cv');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+/* Celulares: misma calidad que la versión que funcionaba (sin suavizado y resolución 1.5). Si la página se cerró sola en el intento anterior (falta de memoria), se usa calidad baja en ese teléfono */
+let LQ=false;try{const bt=sessionStorage.getItem('lkCityBoot')==='1';if(bt)localStorage.setItem('lkCityLQ','1');LQ=bt||localStorage.getItem('lkCityLQ')==='1';sessionStorage.setItem('lkCityBoot','1');addEventListener('pagehide',()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}})}catch(_){}
+const PRX=TOUCH?(LQ?1:1.5):2;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:!TOUCH,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,PRX));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const S=new THREE.Scene();S.fog=new THREE.Fog(0xc9d6e2,70,260);S.background=new THREE.Color(0xc9d6e2);
 const cam=new THREE.PerspectiveCamera(58,1,.3,900);
 const hemi=new THREE.HemisphereLight(0x9db2dc,0x3b3a36,.9);S.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1dc,1.8);sun.castShadow=true;const SB=TOUCH?30:42;
-sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);Object.assign(sun.shadow.camera,{left:-SB,right:SB,top:SB,bottom:-SB,near:1,far:260});sun.shadow.bias=-.0004;sun.shadow.normalBias=.045;S.add(sun,sun.target);
+sun.shadow.mapSize.set(TOUCH?(LQ?512:1024):2048,TOUCH?(LQ?512:1024):2048);Object.assign(sun.shadow.camera,{left:-SB,right:SB,top:SB,bottom:-SB,near:1,far:260});sun.shadow.bias=-.0004;sun.shadow.normalBias=.045;S.add(sun,sun.target);
 const SUNN=new THREE.Vector3(-70,62,-95).normalize(),SUND=new THREE.Vector3(-45,115,-70).normalize(),SUNV=new THREE.Vector3();
 const inL=new THREE.PointLight(0xffe2b8,0,30,1.4);S.add(inL);
 /* cielo con mezcla día/noche */
@@ -986,7 +989,7 @@ function zoneOf(x,z){if(inShop)return inShop.short;const r=Math.hypot(x,z),a=Mat
 
 /* ---------- bucle ---------- */
 const mark=new THREE.Mesh(new THREE.ConeGeometry(.14,.3,4),M.neon);mark.rotation.x=Math.PI;mark.visible=false;S.add(mark);
-const TV=new THREE.Vector3(),DV=new THREE.Vector3(),CT=new THREE.Vector3(0,1.35,13),RV=new THREE.Vector3();let baseFov=56,shoulder=0,pr=Math.min(devicePixelRatio,2),prMax=pr,prMin=Math.min(pr,TOUCH?1.25:1),ft=0,fn=0;
+const TV=new THREE.Vector3(),DV=new THREE.Vector3(),CT=new THREE.Vector3(0,1.35,13),RV=new THREE.Vector3();let baseFov=56,shoulder=0,pr=Math.min(devicePixelRatio,PRX),prMax=pr,prMin=Math.min(pr,TOUCH?.75:1),ft=0,fn=0;
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?66:56;cam.fov=baseFov;cam.updateProjectionMatrix()}addEventListener('resize',size);
 function update(dt,t){
  let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+JX,iz=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-JY;let mag=Math.hypot(ix,iz);if(mag>1){ix/=mag;iz/=mag;mag=1}
@@ -1041,7 +1044,7 @@ async function start(){try{await Promise.race([document.fonts.load('600 40px Out
  city();ENV.d=buildEnv(1);ENV.n=buildEnv(0);makeSignals();drawMapBg();size();
  {const sp=SHOPS.find(s=>s.id==='sport')||SHOPS[0],[bx,bz]=AT(sp.a+.35,RR(sp.a+.35)-ROADW/2-2.5);BALL.p.set(bx,1,bz)}
  hero.position.copy(PL.p);hero.rotation.y=PL.face;dayK=-1;$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),600);
- const go=$('#go'),gc=$('#goCat');go.disabled=gc.disabled=false;go.textContent='Entrar a la ciudad';go.focus();
+ const go=$('#go'),gc=$('#goCat');go.disabled=gc.disabled=false;setTimeout(()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}},20000);go.textContent='Entrar a la ciudad';go.focus();
  const enter=()=>{$('#intro').remove();playing=true;yaw=0;pitch=.3;CT.set(PL.p.x,PL.p.y+1.35,PL.p.z);cv.focus();toast(TOUCH?'Usa la palanca para caminar':'Haz clic en la ciudad para girar la cámara')};
  go.onclick=enter;gc.onclick=()=>{enter();openDir('cat')};
  requestAnimationFrame(loop)}
