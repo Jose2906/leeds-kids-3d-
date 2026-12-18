@@ -915,9 +915,22 @@ function openProb(p){if(!p)return;if(!PIA_FRENTE.includes(p.id)){openProd(p);ret
  ph.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){probStep(dx<0?1:-1);st.dataset.sw=1;setTimeout(()=>delete st.dataset.sw,350)}},{passive:true});
  st.addEventListener('click',e=>{if(st.dataset.sw)e.stopImmediatePropagation()},true);
  probShow(p);setTimeout(()=>{try{$('#pbx').focus({preventScroll:true})}catch(_){}},60)}
-function closeProb(){$('#prob').classList.remove('on');modal=false;document.body.classList.remove('modal');PB=null;cv.focus({preventScroll:true})}
+/* ---------- Probador 360° (BORRADOR: solo se ve con ?p360=1; con ?p360=0 se apaga) ----------
+   En los conjuntos que ya tienen avatar 360 (probador360/p360.js) cambia las fotos de frente y espalda
+   por el muñeco en 3D que se gira con el dedo. Los demás conjuntos siguen con fotos. */
+const P360=(()=>{try{const q=location.search;if(/[?&]p360=1\b/.test(q))localStorage.setItem('lkP360','1');else if(/[?&]p360=0\b/.test(q))localStorage.removeItem('lkP360');return localStorage.getItem('lkP360')==='1'}catch(_){return /[?&]p360=1\b/.test(location.search)}})();
+let P3L=null;
+function P3load(){if(P3L)return P3L;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/probador360/p360.js?v='+Math.floor(Date.now()/3e5);s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
+function P3face(v){if(!PB)return;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v))}
+function P3show(p){if(!P360)return;if(!window.LK360){P3load().then(()=>{if(PB&&PB.p===p)P3show(p)}).catch(()=>{});return}
+ const st=$('#pst');if(!st||!LK360.has(p.id)){LK360.off();return}
+ LK360.show(st,p.id,{onFace:v=>{if(PB&&PB.p===p)P3face(v)},onReady:()=>{const h=$('#pbd .hint');if(h&&PB&&PB.p===p)h.textContent='Arrastra el muñeco para girarlo 360°. Usa las flechas o las miniaturas para ver otro conjunto.'}})}
+function P3view(v){if(!window.LK360||!LK360.busy||!PB)return false;P3face(v);return LK360.view(v)}
+function P3off(){if(window.LK360)LK360.off()}
+function P3busy(){return !!(window.LK360&&LK360.busy)}
+function closeProb(){P3off();$('#prob').classList.remove('on');modal=false;document.body.classList.remove('modal');PB=null;cv.focus({preventScroll:true})}
 function probStep(d){if(!PB)return;const L=PIA_LIST(),i=L.indexOf(PB.p);probShow(L[(i+d+L.length)%L.length])}
-function probView(v){if(!PB||v===PB.v)return;if(v&&!PIA_ESPALDA.includes(PB.p.id)){toast('Este conjunto aún no tiene vista de espalda');return}
+function probView(v){if(P3view(v))return;if(!PB||v===PB.v)return;if(v&&!PIA_ESPALDA.includes(PB.p.id)){toast('Este conjunto aún no tiene vista de espalda');return}
  const st=$('#pst'),im=$('#pbi'),p=PB.p;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v));
  st.classList.add('turn');setTimeout(()=>{if(!PB||PB.p!==p)return;im.src=piaSrc(p.id,v);im.alt=p.nombre+(v?' puesto en el muñeco, de espaldas':' puesto en el muñeco, de frente');st.classList.remove('turn')},200)}
 function probShow(p){if(!p)return;const first=!PB;PB={p,v:0,sel:null};const im=$('#pbi'),L=PIA_LIST(),i=L.indexOf(p);
@@ -932,7 +945,7 @@ function probShow(p){if(!p)return;const first=!PB;PB={p,v:0,sel:null};const im=$
  <div class="hint">${back?'Toca el muñeco para verlo de frente o de espaldas.':'Vista de espalda próximamente.'} Desliza o usa las flechas para ver otro conjunto.</div>
  <div class="lbl">Elige una talla</div><div class="chips" id="pbz">${p.tallas.map(s=>`<button data-s="${s}" aria-pressed="false">${s}</button>`).join('')}</div>
  <div id="pba"></div>`;
- probActs();
+ probActs();P3show(p);
  $('#pbz').onclick=e=>{const b=e.target.closest('button');if(!b||!PB)return;PB.sel=b.dataset.s;[...$('#pbz').children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});probActs()}}
 function probActs(){const a=$('#pba'),p=PB.p,sel=PB.sel;
  a.innerHTML=`<div class="row"><button class="bt p" id="pbAdd">${sel?'Agregar al carrito · Talla '+sel:'Elige una talla'}</button><button class="bt" id="pbDet">Ver fotos del producto</button></div>`;
@@ -1034,7 +1047,7 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  const sx=Math.round(PL.p.x/2)*2,sz=Math.round(PL.p.z/2)*2;sun.target.position.set(sx,0,sz);sun.position.set(sx+SUNV.x,SUNV.y,sz+SUNV.z);
  R.render(S,cam);updSignals(tm);if((fr++&1)===0)drawMap();
  ft+=dt;fn++;if(fn>=90){const a=ft/fn;ft=fn=0;if(a>1/38&&pr>(TOUCH?.75:1)){pr=Math.max(TOUCH?.75:1,pr-.25);R.setPixelRatio(pr);size()}else if(a<1/58&&pr<prMax){pr=Math.min(prMax,pr+.25);R.setPixelRatio(pr);size()}}}
-let running=true;function loop(now){if(running)requestAnimationFrame(loop);frame(now)}
+let running=true;function loop(now){if(running)requestAnimationFrame(loop);if(!P3busy())frame(now)}
 
 /* ---------- arranque ---------- */
 async function start(){try{await Promise.race([document.fonts.load('600 40px Outfit'),new Promise(r=>setTimeout(r,1500))])}catch(_){}
