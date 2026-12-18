@@ -116,12 +116,12 @@
   }
 
   var CSS =
-    '.lk-agotada{position:relative;opacity:.55;text-decoration:line-through!important;cursor:not-allowed!important;' +
-    'background:#f2f2f2!important;color:#9a9a9a!important;border-color:#e2e2e2!important}' +
+    '.lk-agotada{position:relative;opacity:1!important;text-decoration:line-through!important;cursor:not-allowed!important;' +
+    'background:#f4f4f4!important;color:#b3b3b3!important;border-color:#e6e6e6!important}' +
     '.lk-ultimas{position:relative}' +
     '.lk-tag{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);font-size:10px;line-height:1;' +
     'font-weight:700;white-space:nowrap;pointer-events:none;letter-spacing:.01em}' +
-    '.lk-agotada .lk-tag{color:#8a8a8a}' +
+    '.lk-agotada .lk-tag{color:#6f6f6f}' +
     '.lk-ultimas .lk-tag{color:#d0162b}' +
     '.lk-tallas{row-gap:26px!important;padding-bottom:16px!important}' +
     '.lk-nota{color:#555}';
