@@ -1,6 +1,6 @@
-/* Leeds Kids · Probador 360° para Ciudad Leeds (BORRADOR)
+/* Leeds Kids · Probador 360° para Ciudad Leeds 
    El mismo avatar 3D del artifact "Probador 360°", metido dentro del probador de la ciudad.
-   La ciudad lo carga solo con ?p360=1. Si el navegador no tiene WebGL2 o algo falla,
+   La ciudad lo carga al abrir el probador (con ?p360=0 se apaga en ese navegador). Si el navegador no tiene WebGL2 o algo falla,
    el probador sigue mostrando las fotos de frente y espalda como siempre.
    Conjunto nuevo en 360: su tela en kit_<id>.webp (mismo formato que los otros) y una línea en KITS. */
 (function(){
@@ -8,11 +8,13 @@
 if(window.LK360)return;
 const SRC=(document.currentScript&&document.currentScript.src)||'';
 const BASE=SRC.replace(/[?#].*$/,'').replace(/[^\/]*$/,'');
-const AV='1';/* súbelo si cambian avatar.json, telas o sala, para que los celulares no usen la copia vieja */
+const AV='2';/* súbelo si cambian avatar.json, telas o sala, para que los celulares no usen la copia vieja */
 const url=f=>BASE+f+'?v='+AV;
 const KITS={everyday:{s:[.115,.115,.12,1]},airjumping:{},chasers:{g:2,p:[.45,.50,.22,.11]},staywild:{g:1,p:[.40,.36,.30,.22]},anton:{e:[.80,.09,.11,1]},brilliant:{}};
 const NO=[0,0,0,0],ONE=[0,0,1,1],rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mod=(a,b)=>((a%b)+b)%b;
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* En celulares (la ciudad avisa con LK360_LITE) las telas van a la mitad y los conjuntos se cargan solo al verlos */
+const LITE=!!window.LK360_LITE;
 
 /* ¿Este navegador puede? (sin dejar un contexto abierto) */
 let CAN=false;try{const c=document.createElement('canvas'),g=c.getContext('webgl2');CAN=!!g;const x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}
@@ -54,14 +56,14 @@ void main(){vec2 sc=vec2(uS.z*1248./1632.,-uS.z*1248./632.);GX=dFdx(P.xy)*sc;GY=
  if(all_>0.){vec3 k=mix(cloth(uK0,uG0,uP0,uD0,uE0,n,lay,sv),cloth(uK1,uG1,uP1,uD1,uE1,n,lay,sv),uMix);c=mix(c*1.12,k*1.04,all_);}else c*=1.12;
  vec3 V=normalize(vec3(0.,.55,5.)-W);float nv=max(dot(r,V),0.);
  float key=max(0.,dot(r,normalize(vec3(-.35,.5,.85)))*.75+.25);
- vec3 L=vec3(.42,.385,.50)+vec3(.80,.785,.74)*key;
- L+=vec3(.95,.45,1.25)*pow(max(0.,dot(r,normalize(vec3(-.95,.25,-.35)))),1.6)*.75;
- L+=vec3(.50,.50,1.45)*pow(max(0.,dot(r,normalize(vec3(.95,.3,-.35)))),1.6)*.75;
- L+=vec3(.9,.75,1.2)*exp(-W.y*4.5)*(.55-.45*r.y)*.8;
- vec3 x=c*L+vec3(.85,.5,1.2)*pow(1.-nv,3.5)*.20;
+ vec3 L=vec3(.47,.47,.47)+vec3(.82,.81,.79)*key;
+ L+=vec3(1.,1.,1.)*pow(max(0.,dot(r,normalize(vec3(-.95,.25,-.35)))),1.6)*.32;
+ L+=vec3(1.,1.,1.)*pow(max(0.,dot(r,normalize(vec3(.95,.3,-.35)))),1.6)*.32;
+ L+=vec3(1.,1.,1.)*exp(-W.y*4.5)*(.55-.45*r.y)*.5;
+ vec3 x=c*L+vec3(1.,1.,1.)*pow(1.-nv,3.5)*.12;
  x=mix(x,1.-exp(-x*1.15),smoothstep(.55,1.2,max(x.r,max(x.g,x.b))));
  x=pow(clamp(x,0.,1.),vec3(1./2.2));
- float al=1.;if(uFl<0.){al=.55*exp(-W.y*2.6);if(W.y<0.002)al=.0;}
+ float al=1.;if(uFl<0.){al=.22*exp(-W.y*2.6);if(W.y<0.002)al=.0;}
  o=vec4(x*al,al);}`;
 const FV=`#version 300 es
 precision highp float;layout(location=0)in vec2 a;uniform float uA;uniform vec2 uX,uW;out vec2 q;vec4 proj(vec3 p){float d=${N(CAM.D)}-p.z,s=${N(CAM.f)}/d;vec2 q=vec2(.5+p.x*s*.5625,${N(CAM.hy)}+(${N(CAM.cy)}-p.y)*s);return vec4(((q.x-uX.x)/(uX.y-uX.x)*2.-1.)*d,(1.-2.*(q.y-uW.x)/(uW.y-uW.x))*d,.9*d,d);}
@@ -73,7 +75,7 @@ void main(){float r=length(q);float sh=clamp(foot(uFt.xy)+foot(uFt.zw),0.,1.)*.7
  float a=atan(q.x,q.y)-uA;a=abs(atan(sin(a),cos(a)));float e=abs(r-${N(CAM.R)}),on=smoothstep(.52,.44,a);
  float g=on*(smoothstep(.013,.007,e)*1.1+exp(-e*34.)*.55+exp(-e*9.)*.16);
  vec2 dt=q-vec2(sin(uA),cos(uA))*${N(CAM.R)};float D=length(dt);g+=smoothstep(.031,.024,D)*1.2+exp(-D*22.)*.6;g*=uArc;
- o=vec4(vec3(1.,.96,1.)*g,0.)+vec4(vec3(.05,.02,.12)*sh,sh);}`;
+ o=vec4(vec3(1.)*g,0.)+vec4(vec3(.03)*sh,sh*.8);}`;
 const QV=`#version 300 es
 precision highp float;layout(location=0)in vec2 a;out vec2 t;void main(){t=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
 const QF=`#version 300 es
@@ -91,18 +93,18 @@ function getJ(onP){if(J)return Promise.resolve(J);if(jP)return jP;
 /* ---- estado de la vista abierta ---- */
 let S=null;
 function css(){if(document.getElementById('p3css'))return;const s=document.createElement('style');s.id='p3css';s.textContent=
-`#prob .stage.p3{aspect-ratio:3/4;background:#2a1b55 no-repeat;cursor:grab;touch-action:none}
+`#prob .stage.p3{aspect-ratio:3/4;background:#f4f5f7 no-repeat;cursor:grab;touch-action:none}
 #prob .stage.p3.drag{cursor:grabbing}
 #prob .stage.p3 #pbi{visibility:hidden}
 #prob .stage .p3c{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s;touch-action:none}
 #prob .stage .p3c.on{opacity:1}
-#prob .stage .p3l{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#1a1140cc;color:#fff;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .3s}
-#prob .stage .p3h{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:#1a114099;color:#fff;font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .4s}`;
+#prob .stage .p3l{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#1d1d1fcc;color:#fff;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+#prob .stage .p3h{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:#1d1d1f99;color:#fff;font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .4s}`;
  document.head.appendChild(s)}
 
 function mkProg(gl,v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return {p,u}}
 
-function texFrom(gl,im){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
+function texFrom(gl,im){if(LITE&&im.width>1024){const c=document.createElement('canvas');c.width=im.width>>1;c.height=im.height>>1;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im=c}const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
 
 function buildMesh(gl,j){const s=atob(j.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const v=j.v,q=new Uint16Array(u.buffer,0,v*3);
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,u.subarray(0,v*15),gl.STATIC_DRAW);
@@ -173,7 +175,7 @@ async function boot(s){const bar=()=>{if(!s.ready)s.ld.textContent='Preparando 3
  s.host.classList.add('p3');s.cv.classList.add('on');s.ld.style.opacity=0;setTimeout(()=>{s.ld.remove()},400);
  s.spin=RM?0:-360;s.face=0;if(!RM)s.tw={f:-360,t:0,s:performance.now(),d:1500};s.dirty=true;s.onReady&&s.onReady();
  setTimeout(()=>{if(S===s){s.hi.style.opacity=1;setTimeout(()=>{s.hi.style.opacity=0},2600)}},1500);
- for(const k in KITS)if(k!==id)kitTex(s,k).catch(()=>{})}
+ if(!LITE)for(const k in KITS)if(k!==id)kitTex(s,k).catch(()=>{})}
 
 const LK360={
  has:id=>CAN&&!!KITS[id],
