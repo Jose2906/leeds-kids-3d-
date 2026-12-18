@@ -230,4 +230,30 @@
   }
   pedir();
   setInterval(pedir, 1500);
+
+  // Liberar memoria: al salir de la página o ir a la ciudad, se apaga el perchero 3D
+  function apagar() {
+    docs().forEach(function (doc) {
+      var s = doc.getElementById('lk-perchero');
+      var f = s && s.querySelector('iframe');
+      if (f) { try { f.srcdoc = ''; f.removeAttribute('srcdoc'); f.src = 'about:blank'; } catch (e) {} if (f.parentNode) f.parentNode.removeChild(f); }
+      if (s) s.parentNode.removeChild(s);
+    });
+  }
+  window.addEventListener('pagehide', apagar);
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href*="/ciudad"]');
+    if (a) apagar();
+  }, true);
+  var enlazados = [];
+  setInterval(function () {
+    docs().forEach(function (doc) {
+      if (doc === document || enlazados.indexOf(doc) >= 0) return;
+      enlazados.push(doc);
+      doc.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[href*="/ciudad"]');
+        if (a) apagar();
+      }, true);
+    });
+  }, 1500);
 })();

@@ -206,7 +206,7 @@ body.touch .kd{display:none}body:not(.touch) .kt{display:none}
 <aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><button class="x" id="shx" aria-label="Cerrar">×</button><div id="shc"></div></aside>
 <div id="zoom" role="dialog" aria-label="Foto ampliada"><img alt=""></div>
 <div id="prob" role="dialog" aria-modal="true" aria-label="Probador de Leeds Kids"></div>
-<div id="load">Construyendo la ciudad…</div>
+<div id="load">Construyendo la ciudad…</div><script>/* Si algo falla mientras se arma la ciudad, se muestra el motivo y un botón Reintentar */(function(){var t0=Date.now(),shown=0;function show(m){var l=document.getElementById("load");if(!l||shown||l.style.opacity==="0")return;shown=1;l.innerHTML='No se pudo armar la ciudad.<br><small style="opacity:.7;font-size:13px">'+String(m||"error").replace(/[<>&]/g,"").slice(0,160)+'</small><br><button onclick="location.reload()" style="margin-top:14px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button>'}window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){show(e&&e.reason&&(e.reason.message||e.reason))});setTimeout(function(){show("Tardó demasiado ("+Math.round((Date.now()-t0)/1000)+" s)")},45000)})();</script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
