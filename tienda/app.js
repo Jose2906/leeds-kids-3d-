@@ -266,6 +266,35 @@
     });
   }
   window.addEventListener('pagehide', apagar);
+
+  // Pestaña en segundo plano (otra pestaña, otra app): el perchero suelta su 3D para no gastar
+  // la memoria del celular o del iPad, y vuelve solo al regresar. El espacio queda del mismo alto.
+  var dormido = false;
+  function dormir() {
+    dormido = true;
+    docs().forEach(function (doc) {
+      var s = doc.getElementById('lk-perchero'), f = s && s.querySelector('iframe');
+      if (!f) return;
+      s.style.minHeight = s.offsetHeight + 'px';
+      try { f.removeAttribute('srcdoc'); f.src = 'about:blank'; } catch (e) {}
+      if (f.parentNode) f.parentNode.removeChild(f);
+    });
+  }
+  function despertar() {
+    if (!dormido) return;
+    dormido = false;
+    docs().forEach(function (doc) {
+      var s = doc.getElementById('lk-perchero');
+      if (!s || s.querySelector('iframe')) return;
+      var W = doc.defaultView, f = doc.createElement('iframe');
+      f.title = 'Perchero de camisetas';
+      f.setAttribute('loading', 'eager');
+      s.appendChild(f);
+      f.addEventListener('load', function () { s.style.minHeight = ''; var r = s.getBoundingClientRect(); avisar(s, r.bottom > -150 && r.top < ((W && W.innerHeight) || 800) + 150); });
+      traerPerchero(function (h) { f.srcdoc = h; });
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) dormir(); else despertar(); });
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href*="/ciudad"]');
     if (a) apagar();
