@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
 <title>Leeds Kids · Mini ciudad 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -178,6 +178,8 @@ body.touch .kd{display:none}body:not(.touch) .kt{display:none}
 .wp.off b{display:block}
 @media (max-width:600px){#hint{display:none}.wp span{max-width:110px;overflow:hidden;text-overflow:ellipsis}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Sin zoom de página: en iPad/iPhone la página se agrandaba y la palanca y la barra de arriba quedaban fuera de la pantalla */
+html,body{touch-action:pan-x pan-y}.sel,select,input,textarea{font-size:16px}
 </style>
 </head>
 <body>
@@ -208,6 +210,7 @@ body.touch .kd{display:none}body:not(.touch) .kt{display:none}
 <div id="prob" role="dialog" aria-modal="true" aria-label="Probador de Leeds Kids"></div>
 <div id="load">Construyendo la ciudad…</div><script>/* Si algo falla mientras se arma la ciudad, se muestra el motivo y un botón Reintentar */(function(){var t0=Date.now(),shown=0;function show(m){var l=document.getElementById("load");if(!l||shown||window.__lkStop||l.style.opacity==="0")return;shown=1;l.innerHTML='<div style="max-width:360px">No se pudo armar la ciudad.<br><small style="opacity:.7;font-size:13px">'+String(m||"error").replace(/[<>&]/g,"").slice(0,160)+'</small><br><small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">Si se repite, cierra el navegador del todo (Safari o Chrome) y ábrelo otra vez.</small><button onclick="location.reload()" style="margin-top:14px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){show(e&&e.reason&&(e.reason.message||e.reason))});setTimeout(function(){show("Tardó demasiado ("+Math.round((Date.now()-t0)/1000)+" s)")},45000)})();</script>
 
+<script>/* Si la página queda agrandada (zoom de Safari), vuelve sola a su tamaño normal */(function(){document.addEventListener('gesturestart',function(e){e.preventDefault()});document.addEventListener('gesturechange',function(e){e.preventDefault()});var vp=document.querySelector('meta[name=viewport]'),o=vp&&vp.getAttribute('content'),t=0;function fix(){var v=window.visualViewport;if(!vp||!v||v.scale<1.02||t)return;t=1;vp.setAttribute('content','width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover');setTimeout(function(){vp.setAttribute('content',o);t=0;window.scrollTo(0,0)},350)}if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix)}setInterval(fix,1500)})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
