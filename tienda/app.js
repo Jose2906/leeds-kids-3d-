@@ -12,6 +12,31 @@
   window.__lkApp = 1;
   if (/^\/ciudad/i.test(location.pathname)) return;
 
+  /* Botón "Entrar a Ciudad Leeds 3D": la tienda se cierra antes de abrir la ciudad.
+     Si la tienda (con todas sus fotos) queda abierta por detrás, el celular se queda sin
+     memoria y la ciudad no carga. Escribiendo la dirección sí cargaba porque no había tienda detrás. */
+  (function () {
+    function esCiudad(a) {
+      try { return !!(a && a.href) && /^\/ciudad\/?$/i.test(new URL(a.href, location.href).pathname); } catch (e) { return false; }
+    }
+    function ir(e) {
+      var a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!esCiudad(a)) return;
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      var u = new URL(a.href, location.href), destino = u.pathname + u.search;
+      try { var f = document.getElementById('leeds-kids-tienda'); if (f && f.parentNode) f.parentNode.removeChild(f); } catch (x) {}
+      setTimeout(function () { location.replace(destino); }, 30);
+    }
+    function engancha(d) { if (!d || d.__lkCiudad) return; d.__lkCiudad = 1; d.addEventListener('click', ir, true); }
+    function mira() {
+      var f = document.getElementById('leeds-kids-tienda'); if (!f) return;
+      try { engancha(f.contentDocument); } catch (e) {}
+      if (!f.__lkCiudadL) { f.__lkCiudadL = 1; f.addEventListener('load', function () { try { engancha(f.contentDocument); } catch (e) {} }); }
+    }
+    engancha(document); mira();
+    var n = 0, iv = setInterval(function () { mira(); if (++n > 120) clearInterval(iv); }, 500);
+  })();
+
   var PERCHERO_PARA_TODOS = false;
   var BASE = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/perchero/';
   var V = Math.floor(Date.now() / 3e5); // cambia cada 5 minutos: siempre la versión nueva
