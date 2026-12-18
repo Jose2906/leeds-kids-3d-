@@ -34,7 +34,7 @@ CSS=r"""/* probador con IA: el muñeco con el conjunto puesto (frente y espalda)
 #prob .strip{position:relative;display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #prob .strip::-webkit-scrollbar{display:none}
 #prob .strip button{flex:0 0 auto;width:54px;height:80px;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;background:#ebecee}
-#prob .strip button img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.8);transform-origin:50% 50%}
+#prob .strip button img{width:100%;height:100%;object-fit:cover;display:block}
 #prob .strip button.on{border-color:var(--ac)}
 @media (min-width:900px){#prob .body{flex-direction:row;align-items:stretch}#prob .ph{flex:1 1 auto;padding:8px 24px 28px}#prob .info{flex:0 0 400px;max-height:none;align-self:center;padding:24px 32px 24px 8px}#prob .strip{flex-wrap:wrap;overflow:visible}#prob .nav.l{left:max(12px,calc(50% - 33vh - 70px))}#prob .nav.r{right:max(12px,calc(50% - 33vh - 70px))}}
 @media (prefers-reduced-motion:reduce){#prob .stage{transition:none}#prob.on{animation:none}}
@@ -61,11 +61,11 @@ rep("""$('#bCart').onclick=()=>{if(playing)openCart()};""","""$('#bCart').onclic
 
 JS=r"""/* ---------- Probador con IA ----------
    Fotos del muñeco con cada conjunto puesto (frente y espalda), hechas con IA a partir de las fotos de la tienda.
-   Conjunto nuevo: sube <id>_frente.webp (y <id>_espalda.webp si tiene foto de espalda) a probador_ia/conjuntos
-   en GitHub y agrega el id en las listas de abajo. */
-const PIA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@__COMMIT__/probador_ia/conjuntos/';
+   Conjunto nuevo: sube <id>_frente.webp, <id>_espalda.webp y <id>_mini.webp a probador_ia/conjuntos_hd
+   en GitHub y agrega el id en la lista de abajo. */
+const PIA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@__COMMIT__/probador_ia/conjuntos_hd/';
 const PIA_FRENTE=['everyday','human','yankees','lds','brilliant','staywild','airjumping','chasers','minecraft','anton','nyclassic','dbzkame','amazingspider','yup','nyc'];
-const PIA_ESPALDA=['everyday','human','lds','brilliant','staywild','airjumping','chasers','minecraft','anton','dbzkame','amazingspider'];
+const PIA_ESPALDA=PIA_FRENTE.slice();
 const PIA_LIST=()=>CATALOGO.filter(p=>PIA_FRENTE.includes(p.id));
 const piaSrc=(id,v)=>PIA+id+(v?'_espalda':'_frente')+'.webp';
 const PIC={};function piaPre(id){[0,1].forEach(v=>{if(v&&!PIA_ESPALDA.includes(id))return;const k=id+v;if(PIC[k])return;const i=new Image();i.decoding='async';i.src=piaSrc(id,v);PIC[k]=i})}
@@ -75,7 +75,7 @@ function openProb(p){if(!p)return;if(!PIA_FRENTE.includes(p.id)){openProd(p);ret
  const z=$('#prob'),L=PIA_LIST();
  z.innerHTML=`<div class="top"><div><div class="brand">PROBADOR · LEEDS KIDS</div><div class="tl">Así le queda cada conjunto</div></div><button class="x" id="pbx" aria-label="Cerrar probador">✕</button></div>
  <div class="body"><div class="ph" id="pph"><button class="nav l" id="pbl" aria-label="Conjunto anterior">‹</button><div class="pwrap"><div class="stage" id="pst" role="button" tabindex="0" aria-label="Girar el muñeco"><img id="pbi" alt=""></div></div><div class="vw" id="pbv"><button data-v="0" class="on">Frente</button><button data-v="1">Espalda</button></div><button class="nav r" id="pbr" aria-label="Conjunto siguiente">›</button></div>
- <div class="info"><div id="pbd"></div><div class="strip" id="pbs">${L.map(q=>`<button data-p="${q.id}" aria-label="${esc(q.nombre)}"><img loading="lazy" src="${piaSrc(q.id,0)}" alt=""></button>`).join('')}</div></div></div>`;
+ <div class="info"><div id="pbd"></div><div class="strip" id="pbs">${L.map(q=>`<button data-p="${q.id}" aria-label="${esc(q.nombre)}"><img loading="lazy" src="${PIA+q.id}_mini.webp" alt=""></button>`).join('')}</div></div></div>`;
  z.classList.add('on');modal=true;document.body.classList.add('modal');for(const k in K)K[k]=false;JX=JY=0;$('#knob').style.transform='';if(document.pointerLockElement)document.exitPointerLock();
  $('#pbx').onclick=closeProb;$('#pbl').onclick=()=>probStep(-1);$('#pbr').onclick=()=>probStep(1);
  $('#pbv').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b)probView(+b.dataset.v)};
