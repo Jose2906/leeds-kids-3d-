@@ -624,7 +624,9 @@ bool lkBg(vec3 c){float lo=min(c.r,min(c.g,c.b));return lo>.8&&max(c.r,max(c.g,c
  m.needsUpdate=true}
 function gaImgTex(im){const t=new THREE.Texture(im);t.anisotropy=ANI;t.needsUpdate=true;return t}
 function gaColorTex(col){const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,2,2);return new THREE.CanvasTexture(c)}
-function gaDress(p){const U=GA.U;if(!U)return;const tk=++GA.tok;if(!p){U.uOn.value=0;return}
+function gaSetMap(t){(GA.mats||[]).forEach(m=>{m.map=t;m.needsUpdate=true})}
+function gaDress(p){const U=GA.U;if(!U)return;const tk=++GA.tok;if(GA.base)gaSetMap(GA.base);if(!p){U.uOn.value=0;return}
+ if(PIA_TEX.includes(p.id)){U.uOn.value=0;new THREE.TextureLoader().load(AVT_IA+p.id+'.jpg',t=>{if(tk!==GA.tok)return;t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;gaSetMap(t)},undefined,()=>toast('No pudimos cargar la prenda. Revisa tu conexión.'));return}
  const Z=ZONA;U.uCF.value.fromArray(Z.camFrente);U.uCB.value.fromArray(Z.camEspalda);U.uCS.value.set(Z.short[0]+.025,Z.short[1]+.012,Z.short[2]-.05,Z.short[3]-.03);
  Promise.all([ldImg(imgURL(p.foto)),ldImg(imgURL(p.fotoEspalda)).catch(()=>null)]).then(([f,b])=>{if(tk!==GA.tok)return;
   U.uF.value=gaImgTex(f);U.uS.value=U.uF.value;U.uB.value=b?gaImgTex(b):U.uF.value;U.uHasB.value=b?1:0;
@@ -635,7 +637,7 @@ function gaDress(p){const U=GA.U;if(!U)return;const tk=++GA.tok;if(!p){U.uOn.val
   U.uS.value=gaColorTex(p.abajo);U.uOn.value=1})}
 if(THREE.GLTFLoader){const mapT=new THREE.TextureLoader().load(AVATAR.mapa,t=>{t.flipY=false;t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true});mapT.flipY=false;
  new THREE.GLTFLoader().load(AVATAR.url,g=>{const root=g.scene;
-  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;m.roughness=.78;m.metalness=0;gaShader(m)}});
+  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;m.roughness=.78;m.metalness=0;gaShader(m);(GA.mats||(GA.mats=[])).push(m);GA.base=m.map}});
   GA.U.uMap.value=mapT;
   root.updateMatrixWorld(true);const bb=new THREE.Box3(),v=new THREE.Vector3();root.traverse(o=>{if(o.isSkinnedMesh){const pa=o.geometry.attributes.position;for(let i=0;i<pa.count;i+=23){v.fromBufferAttribute(pa,i);o.boneTransform(i,v);bb.expandByPoint(v.applyMatrix4(o.matrixWorld))}}});const h=bb.max.y-bb.min.y||1,k=AVATAR.alto/h;
   root.scale.setScalar(k);root.position.y=-bb.min.y*k;
@@ -851,7 +853,7 @@ function openProd(p){if(!p)return;let sel=null,view=0;const disc=p.antes>p.preci
  <div class="price"><b>${fmt(p.precio)}</b>${p.antes>p.precio?`<s>${fmt(p.antes)}</s>`:''}</div>
  <div class="lbl">Elige una talla</div><div class="chips" id="sz">${p.tallas.map(s=>`<button data-s="${s}" aria-pressed="false">${s}</button>`).join('')}</div>
  <div class="lbl">Variantes</div><div class="sm" style="margin-top:6px"><span class="sw" style="background:${p.arriba}"></span><span class="sw" style="background:${p.abajo}"></span> Colores de referencia (camiseta y short). No hay otras variantes cargadas para este conjunto.</div>
- <div id="acts"><div class="row"><button class="bt" id="try">${PIA_FRENTE.includes(p.id)?'Probar en el muñeco':(worn?'Quitar del avatar':'Probar en mi avatar')}</button><button class="bt p" id="add">Elige una talla</button></div></div>
+ <div id="acts"><div class="row"><button class="bt" id="try">${PIA_TEX.includes(p.id)?(worn?'Quitar del muñeco':'Ponérselo al muñeco'):PIA_FRENTE.includes(p.id)?'Probar en el muñeco':(worn?'Quitar del avatar':'Probar en mi avatar')}</button>${PIA_TEX.includes(p.id)?'<button class="bt" id="try2">Ver en el probador</button>':''}<button class="bt p" id="add">Elige una talla</button></div></div>
  ${shopsOf(p).length?'<button class="lnk" id="goP">Llévame a verlo en la ciudad</button>':''}
  <p class="note">Máximo ${STOCK} unidades por talla. Envío ${fmt(ENVIO)}, gratis desde ${fmt(ENVIO_GRATIS_DESDE)}. El pago se hace en leedskids.com.co.</p>`);
  const box=$('#pbox'),img=$('#pimg');
@@ -861,7 +863,8 @@ function openProd(p){if(!p)return;let sel=null,view=0;const disc=p.antes>p.preci
  const vw=$('#vw');if(vw)vw.onclick=e=>{const b=e.target.closest('button');if(!b)return;view=+b.dataset.v;[...vw.children].forEach(x=>x.classList.toggle('on',x===b));const i=$('#pimg');if(i){i.style.opacity=.3;i.onload=()=>i.style.opacity=1;i.src=view?back:front;i.alt=p.nombre+(view?' – vista posterior':' – vista frontal')}};
  const add=$('#add');
  $('#sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.s;[...$('#sz').children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});add.textContent='Agregar al carrito · Talla '+sel};
- $('#try').onclick=()=>{if(PIA_FRENTE.includes(p.id)){openProb(p);return}if(wearing===p){dress(null);endFit();toast('Volviste a tu ropa');closeSheet();return}closeSheet();startFit(p)};
+ if($('#try2'))$('#try2').onclick=()=>openProb(p);
+ $('#try').onclick=()=>{if(PIA_FRENTE.includes(p.id)&&!PIA_TEX.includes(p.id)){openProb(p);return}if(wearing===p){dress(null);endFit();toast('Volviste a tu ropa');closeSheet();return}closeSheet();startFit(p)};
  add.onclick=()=>{if(!sel){const c=$('#sz');c.classList.remove('need');void c.offsetWidth;c.classList.add('need');toast('Primero elige una talla');return}if(!addToCart(p,sel))return;
   $('#acts').innerHTML=`<div class="okm">✓ Agregado al carrito: ${esc(p.nombre)} · Talla ${sel}</div><div class="row"><button class="bt" id="more">Seguir comprando</button><button class="bt p" id="toCart">Ver carrito (${cartCount()})</button></div>`;$('#more').onclick=closeSheet;$('#toCart').onclick=openCart};
  const gp=$('#goP');if(gp)gp.onclick=()=>{closeSheet();goToProduct(p)}}
@@ -895,6 +898,9 @@ function openSoon(o){openSheet(`<div class="tag" style="color:${o.ac}">${esc(o.s
 const PIA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@1b3d3abdfa852dab6fd4029250f20e6402796f7b/probador_ia/conjuntos_hd/';
 const PIA_FRENTE=['everyday','human','yankees','lds','brilliant','staywild','airjumping','chasers','minecraft','anton','nyclassic','dbzkame','amazingspider','yup','nyc'];
 const PIA_ESPALDA=PIA_FRENTE.slice();
+/* Conjuntos que el muñeco de la ciudad ya puede ponerse (textura pintada desde las imágenes IA, carpeta avatar/ropa_ia) */
+const AVT_IA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@0efa80cd3abf8536950d0414c7adb2c2dae00eb0/avatar/ropa_ia/';
+const PIA_TEX=['everyday'];
 const PIA_LIST=()=>CATALOGO.filter(p=>PIA_FRENTE.includes(p.id));
 const piaSrc=(id,v)=>PIA+id+(v?'_espalda':'_frente')+'.webp';
 const PIC={};function piaPre(id){[0,1].forEach(v=>{if(v&&!PIA_ESPALDA.includes(id))return;const k=id+v;if(PIC[k])return;const i=new Image();i.decoding='async';i.src=piaSrc(id,v);PIC[k]=i})}
@@ -935,7 +941,8 @@ function probShow(p){if(!p)return;const first=!PB;PB={p,v:0,sel:null};const im=$
  probActs();
  $('#pbz').onclick=e=>{const b=e.target.closest('button');if(!b||!PB)return;PB.sel=b.dataset.s;[...$('#pbz').children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});probActs()}}
 function probActs(){const a=$('#pba'),p=PB.p,sel=PB.sel;
- a.innerHTML=`<div class="row"><button class="bt p" id="pbAdd">${sel?'Agregar al carrito · Talla '+sel:'Elige una talla'}</button><button class="bt" id="pbDet">Ver fotos del producto</button></div>`;
+ a.innerHTML=`<div class="row"><button class="bt p" id="pbAdd">${sel?'Agregar al carrito · Talla '+sel:'Elige una talla'}</button><button class="bt" id="pbDet">Ver fotos del producto</button></div>${PIA_TEX.includes(p.id)?'<div class="row"><button class="bt" id="pbWear">Ponérselo al muñeco y pasear</button></div>':''}`;
+ if($('#pbWear'))$('#pbWear').onclick=()=>{closeProb();startFit(p)};
  $('#pbDet').onclick=()=>{closeProb();openProd(p)};
  $('#pbAdd').onclick=()=>{if(!PB.sel){const c=$('#pbz');c.classList.remove('need');void c.offsetWidth;c.classList.add('need');toast('Primero elige una talla');return}
   if(!addToCart(p,PB.sel))return;
