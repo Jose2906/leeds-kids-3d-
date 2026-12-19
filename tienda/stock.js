@@ -4,6 +4,7 @@
    - talla sin unidades: tachada, "Agotada" y no se puede elegir
    - talla con 1 o 2 unidades: "¡Últimas!"
    - producto sin unidades en ninguna talla: se oculta
+   - productos de RETIRADOS (ya no se venden): se ocultan y no se pueden pagar
    Los productos que no están en MAPA se buscan por nombre: si en el inventario hay uno
    que se llama igual que en la web (p. ej. "Conjunto Stay Wild"), se conecta solo.
    Si no hay ninguno, el producto se deja como está.
@@ -139,6 +140,13 @@
     return promesa;
   }
 
+  // Productos de la tienda que ya no se venden (la dueña los retiró el 19 dic 2026):
+  // se tratan como agotados en todas las tallas, así que no se muestran y no se pueden pagar.
+  var RETIRADOS = {};
+  ['Conjunto Every Day', 'Conjunto New York Yankees', 'Conjunto LDS', 'Conjunto Brilliant Mind',
+   'Conjunto Stay Wild', 'Conjunto Chasers', 'Conjunto Anton Volney', 'Conjunto NY Classic',
+   'Conjunto Amazing Spider-Man', 'Conjunto NYC'].forEach(function (n) { RETIRADOS[norm(n)] = 1; });
+
   // Id del inventario de un producto de la web (por MAPA, "Nombre en la página" o nombre igual)
   function invId(nombre) {
     var k = norm(nombre);
@@ -148,6 +156,10 @@
   // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
   function info(nombre) {
     var k = norm(nombre), id = invId(nombre);
+    if (RETIRADOS[k] && !id) {
+      var u0 = {}; TALLAS.forEach(function (t) { u0[t] = 0; });
+      return { k: k, u: u0, tot: 0, disp: [] };
+    }
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
     TALLAS.forEach(function (t) {
