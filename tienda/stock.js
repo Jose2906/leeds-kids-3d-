@@ -4,7 +4,9 @@
    - talla sin unidades: tachada, "Agotada" y no se puede elegir
    - talla con 1 o 2 unidades: "¡Últimas!"
    - producto sin unidades en ninguna talla: se oculta
-   Los productos que no están en MAPA se dejan como están.
+   Los productos que no están en MAPA se buscan por nombre: si en el inventario hay uno
+   que se llama igual que en la web (p. ej. "Conjunto Stay Wild"), se conecta solo.
+   Si no hay ninguno, el producto se deja como está.
    Para probar sin activarlo para todos: leedskids.com.co/?stock=1  (y ?stock=0 para quitar la prueba) */
 (function () {
   // __lkStock2: la versión vieja (guardada en el navegador hasta 7 días) usaba __lkStock y
@@ -62,6 +64,8 @@
   var PERSONAJES = { 'conjunto minecraft': 1, 'conjunto dragon ball z kame': 1, 'conjunto amazing spider-man': 1 };
 
   var S = null;          // id -> {talla: unidades}
+  var NOM = {};          // nombre del inventario (normalizado) -> id; solo nombres que no se repiten
+  var VISTOS = {};       // nombres de productos que ya aparecieron en la tienda
   var cargadoEn = 0;
   var cargando = false;
 
@@ -76,7 +80,7 @@
   // inventario podía correr código en la tienda. Ahora solo se aceptan números por talla.
   function limpiar(d) {
     if (!d || !Array.isArray(d.p)) return null;
-    var m = {};
+    var m = {}, nom = {};
     for (var i = 0; i < d.p.length; i++) {
       var p = d.p[i];
       if (!p || typeof p.id !== 'string' || !p.stock || typeof p.stock !== 'object') continue;
@@ -86,7 +90,12 @@
         st[t] = isFinite(n) && n > 0 ? n : 0;
       });
       m[p.id] = st;
+      // Enlace automático: un producto del inventario con el mismo nombre que en la web
+      // (por ejemplo "Conjunto Stay Wild") se conecta solo, sin tocar MAPA.
+      var n = norm(p.modelo);
+      if (n) nom[n] = nom.hasOwnProperty(n) ? '' : p.id; // nombre repetido = no se adivina
     }
+    m.__nom = nom;
     return m;
   }
 
@@ -100,7 +109,9 @@
       .then(function (d) {
         var m = limpiar(d);
         // Si la respuesta viene vacía o dañada se conservan los últimos datos buenos
-        if (m && Object.keys(m).length) { S = m; cargadoEn = Date.now(); }
+        var nom = m && m.__nom;
+        if (m) delete m.__nom;
+        if (m && Object.keys(m).length) { S = m; NOM = nom || {}; cargadoEn = Date.now(); }
       })
       .catch(function () {})
       .then(function () { clearTimeout(t); cargando = false; pedir(); });
@@ -109,7 +120,7 @@
   // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
   function info(nombre) {
     var k = norm(nombre);
-    var id = MAPA[k];
+    var id = MAPA.hasOwnProperty(k) ? MAPA[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
     TALLAS.forEach(function (t) {
@@ -224,6 +235,7 @@
       var a = arts[i];
       var h = a.querySelector('h1,h2,h3');
       if (!h) continue;
+      VISTOS[norm(txt(h))] = 1;
       var inf = info(txt(h));
       if (!inf) continue;
       var ocultar = inf.tot <= 0;
@@ -252,7 +264,9 @@
   function aplicarConteos(doc) {
     if (!S) return;
     var oc = { Todo: 0, Conjuntos: 0, Camisetas: 0, Personajes: 0 };
-    Object.keys(MAPA).forEach(function (k) {
+    var ks = Object.keys(MAPA);
+    Object.keys(VISTOS).forEach(function (k) { if (!MAPA.hasOwnProperty(k)) ks.push(k); });
+    ks.forEach(function (k) {
       var inf = info(k);
       if (!inf || inf.tot > 0) return;
       oc.Todo++;
