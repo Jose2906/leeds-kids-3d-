@@ -7,6 +7,8 @@
    Los productos que no están en MAPA se buscan por nombre: si en el inventario hay uno
    que se llama igual que en la web (p. ej. "Conjunto Stay Wild"), se conecta solo.
    Si no hay ninguno, el producto se deja como está.
+   Además, los productos que en la app tienen "Mostrar en la tienda web", "Nombre en la página",
+   foto de frente y unidades, se agregan solos a la tienda; cuando se agotan se esconden.
    Para probar sin activarlo para todos: leedskids.com.co/?stock=1  (y ?stock=0 para quitar la prueba) */
 (function () {
   // __lkStock2: la versión vieja (guardada en el navegador hasta 7 días) usaba __lkStock y
@@ -65,6 +67,8 @@
 
   var S = null;          // id -> {talla: unidades}
   var NOM = {};          // nombre del inventario (normalizado) -> id; solo nombres que no se repiten
+  var NOMW = {};         // "Nombre en la página" puesto en la app -> id (manda sobre NOM)
+  var NUEVOS = [];       // productos que la app manda a la página (con foto y nombre)
   var VISTOS = {};       // nombres de productos que ya aparecieron en la tienda
   var cargadoEn = 0;
   var cargando = false;
@@ -78,9 +82,12 @@
   // Lee el inventario como datos (JSON), sin ejecutar código que venga de fuera.
   // Antes se cargaba como <script> (JSONP): si alguien llegaba a la cuenta de Google del
   // inventario podía correr código en la tienda. Ahora solo se aceptan números por talla.
+  // Id de una foto de Google Drive: solo letras, números, - y _
+  function fotoId(v) { return typeof v === 'string' && /^[A-Za-z0-9_-]{10,100}$/.test(v) ? v : ''; }
+
   function limpiar(d) {
     if (!d || !Array.isArray(d.p)) return null;
-    var m = {}, nom = {};
+    var m = {}, nom = {}, nomw = {}, web = [];
     for (var i = 0; i < d.p.length; i++) {
       var p = d.p[i];
       if (!p || typeof p.id !== 'string' || !p.stock || typeof p.stock !== 'object') continue;
@@ -94,8 +101,18 @@
       // (por ejemplo "Conjunto Stay Wild") se conecta solo, sin tocar MAPA.
       var n = norm(p.modelo);
       if (n) nom[n] = nom.hasOwnProperty(n) ? '' : p.id; // nombre repetido = no se adivina
+      // Productos que la app marca "Mostrar en la tienda web" con nombre y foto
+      var nw = typeof p.nombreWeb === 'string' ? p.nombreWeb.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+      if (p.enWeb === true && nw) {
+        var k = norm(nw);
+        nomw[k] = nomw.hasOwnProperty(k) ? '' : p.id;
+        var cat = /conjunto/i.test(p.tipo || '') ? 'Conjuntos' : /camiseta/i.test(p.tipo || '') ? 'Camisetas' : '';
+        var f1 = fotoId(p.fotoWeb), f2 = fotoId(p.fotoWeb2);
+        if (cat && f1) web.push({ id: p.id, nombre: nw, cat: cat, f1: f1, f2: f2,
+          desc: typeof p.descWeb === 'string' ? p.descWeb.replace(/\s+/g, ' ').trim().slice(0, 80) : '' });
+      }
     }
-    m.__nom = nom;
+    m.__nom = nom; m.__nomw = nomw; m.__web = web;
     return m;
   }
 
@@ -109,9 +126,9 @@
       .then(function (d) {
         var m = limpiar(d);
         // Si la respuesta viene vacía o dañada se conservan los últimos datos buenos
-        var nom = m && m.__nom;
-        if (m) delete m.__nom;
-        if (m && Object.keys(m).length) { S = m; NOM = nom || {}; cargadoEn = Date.now(); }
+        var nom = m && m.__nom, nomw = m && m.__nomw, web = m && m.__web;
+        if (m) { delete m.__nom; delete m.__nomw; delete m.__web; }
+        if (m && Object.keys(m).length) { S = m; NOM = nom || {}; NOMW = nomw || {}; NUEVOS = web || []; cargadoEn = Date.now(); }
       })
       .catch(function () {})
       .then(function () { clearTimeout(t); cargando = false; pedir(); });
@@ -120,7 +137,7 @@
   // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
   function info(nombre) {
     var k = norm(nombre);
-    var id = MAPA.hasOwnProperty(k) ? MAPA[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
+    var id = MAPA.hasOwnProperty(k) ? MAPA[k] : NOMW.hasOwnProperty(k) ? NOMW[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
     TALLAS.forEach(function (t) {
@@ -309,6 +326,61 @@
     }
   }
 
+  // Pone en la tienda los productos nuevos que vienen de la app (con unidades, nombre y foto).
+  // Corre dentro de la tienda para usar su propia lista (P), sus fotos (IMG) y su forma de dibujar.
+  var AGREGAR = '(' + function () {
+    if (window.__lkAgregar) return;
+    var G = 'https://lh3.googleusercontent.com/d/';
+    var nz = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+    window.__lkAgregar = function (L) {
+      if (typeof P === 'undefined' || typeof IMG === 'undefined' || typeof renderGrid !== 'function') return;
+      var hay = {}, nuevo = false;
+      P.forEach(function (p) { hay[nz(p[1])] = 1; });
+      for (var i = L.length - 1; i >= 0; i--) {
+        var x = L[i], id = 'inv-' + x.id;
+        if (byId(id) || hay[nz(x.nombre)]) continue;
+        P.unshift([id, x.nombre, x.cat, x.desc, x.f2 ? 1 : 0, 0]);
+        IMG[id] = G + x.f1;
+        if (x.f2) IMG[id + '-espalda'] = G + x.f2;
+        hay[nz(x.nombre)] = 1; nuevo = true;
+      }
+      if (!nuevo) return;
+      // El carrito guardado se leyó antes de que estos productos existieran: se recuperan sus líneas
+      try {
+        var g = JSON.parse(localStorage.getItem('leeds-cart-v3') || '[]');
+        if (Array.isArray(g)) g.forEach(function (l) {
+          if (l && byId(l.id) && !state.cart.some(function (c) { return c.id === l.id && c.size === l.size; })) state.cart.push(l);
+        });
+      } catch (e) {}
+      document.getElementById('catChips').innerHTML = FILTROS.filter(function (f) { return f === 'Todo' || P.some(function (p) { return match(p, f); }); })
+        .map(function (f) { return '<button data-f="' + f + '" aria-pressed="' + (f === state.f) + '">' + f + '<span class="n">' +
+          P.filter(function (p) { return match(p, f); }).length + '</span></button>'; }).join('');
+      setF(state.f);
+      if (typeof renderCart === 'function') try { renderCart(); } catch (e) {}
+    };
+  } + ')();';
+
+  function agregarNuevos(doc) {
+    var W = doc.defaultView;
+    if (!W || W === window || !NUEVOS.length || !doc.getElementById('catChips')) return;
+    if (!W.__lkAgregar) {
+      var sc = doc.createElement('script');
+      sc.textContent = AGREGAR;
+      (doc.head || doc.documentElement).appendChild(sc);
+    }
+    if (!W.__lkAgregar) return;
+    var lista = [];
+    for (var i = 0; i < NUEVOS.length; i++) {
+      var x = NUEVOS[i], inf = info(x.nombre);
+      if (!inf || inf.tot <= 0) continue; // agotado o sin datos: no se muestra
+      lista.push({ id: x.id, nombre: x.nombre, cat: x.cat, desc: x.desc, f1: x.f1, f2: x.f2 });
+    }
+    var firma = JSON.stringify(lista);
+    if (doc.__lkFirma === firma) return;
+    doc.__lkFirma = firma;
+    if (lista.length) W.__lkAgregar(JSON.parse(firma)); // copia propia de la tienda
+  }
+
   function aplicarDoc(doc) {
     if (!doc || !doc.body) return;
     ponerEstilo(doc);
@@ -321,6 +393,7 @@
       }
       return;
     }
+    try { agregarNuevos(doc); } catch (e) {}
     aplicarTarjetas(doc);
     aplicarConteos(doc);
     var ds = doc.querySelectorAll('[role="dialog"],dialog');
