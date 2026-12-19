@@ -69,31 +69,39 @@
   }
   function txt(el) { return (el && el.textContent || '').replace(/\s+/g, ' ').trim(); }
 
-  function cargar() {
-    if (cargando) return;
-    cargando = true;
-    var cb = '__lkStockCb' + Date.now();
-    var s = document.createElement('script');
-    var t = setTimeout(fin, 15000);
-    function fin() {
-      cargando = false;
-      clearTimeout(t);
-      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
-      if (s.parentNode) s.parentNode.removeChild(s);
+  // Lee el inventario como datos (JSON), sin ejecutar código que venga de fuera.
+  // Antes se cargaba como <script> (JSONP): si alguien llegaba a la cuenta de Google del
+  // inventario podía correr código en la tienda. Ahora solo se aceptan números por talla.
+  function limpiar(d) {
+    if (!d || !Array.isArray(d.p)) return null;
+    var m = {};
+    for (var i = 0; i < d.p.length; i++) {
+      var p = d.p[i];
+      if (!p || typeof p.id !== 'string' || !p.stock || typeof p.stock !== 'object') continue;
+      var st = {};
+      TALLAS.forEach(function (t) {
+        var n = Math.floor(Number(p.stock[t]));
+        st[t] = isFinite(n) && n > 0 ? n : 0;
+      });
+      m[p.id] = st;
     }
-    window[cb] = function (d) {
-      try {
-        var m = {};
-        ((d && d.p) || []).forEach(function (p) { if (p && p.id) m[p.id] = p.stock || {}; });
-        S = m;
-        cargadoEn = Date.now();
-      } catch (e) {}
-      fin();
-      pedir();
-    };
-    s.onerror = fin;
-    s.src = API + '?callback=' + cb + '&_=' + Date.now();
-    (document.head || document.documentElement).appendChild(s);
+    return m;
+  }
+
+  function cargar() {
+    if (cargando || !window.fetch) return;
+    cargando = true;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    fetch(API + '?_=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var m = limpiar(d);
+        // Si la respuesta viene vacía o dañada se conservan los últimos datos buenos
+        if (m && Object.keys(m).length) { S = m; cargadoEn = Date.now(); }
+      })
+      .catch(function () {})
+      .then(function () { clearTimeout(t); cargando = false; pedir(); });
   }
 
   // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
@@ -103,7 +111,7 @@
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
     TALLAS.forEach(function (t) {
-      var n = Math.max(0, Number(st[t]) || 0);
+      var n = st[t] || 0;
       u[t] = n; tot += n;
       if (n > 0) disp.push(t);
     });
@@ -313,12 +321,50 @@
     return out;
   }
 
+  // Unidades de una talla, para otros scripts de la tienda (el perchero 3D).
+  // Devuelve null si el producto no está enlazado o el inventario aún no cargó.
+  window.__lkStockTalla = function (nombre, talla) {
+    var inf = info(nombre);
+    return inf ? (inf.u[String(talla)] || 0) : null;
+  };
+
+  // Freno de verdad: aunque el botón todavía no se haya tachado (el script marca cada 40 ms,
+  // y el perchero hace clic por código), una talla agotada no se puede elegir ni agregar.
+  function dialogoDe(el) {
+    return el && el.closest ? el.closest('[role="dialog"],dialog') : null;
+  }
+  function frenar(e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    var dlg = dialogoDe(b);
+    if (!b || !dlg || !S) return;
+    var h = dlg.querySelector('h1,h2,h3');
+    var inf = h && info(txt(h));
+    if (!inf) return;
+    var t = (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.nodeValue : txt(b)).trim()
+      .replace(/(Agotada|¡Últimas!)$/, '').trim();
+    var bloquear = false;
+    if (TALLAS.indexOf(t) >= 0) {
+      dlg.__lkTalla = t;
+      if (inf.u[t] <= 0) { bloquear = true; marcarBoton(b, 'agotada'); }
+    } else if (/agregar al carrito|comprar/i.test(txt(b)) && dlg.__lkTalla && inf.u[dlg.__lkTalla] <= 0) {
+      bloquear = true;
+    }
+    if (bloquear) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      pedir();
+    }
+  }
+
   var vigilados = [];
   function vigilar(doc) {
     if (vigilados.indexOf(doc) >= 0) return;
     vigilados.push(doc);
     try {
       new MutationObserver(pedir).observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
+      var W = doc.defaultView || window;
+      W.addEventListener('click', frenar, true); // antes que la tienda
       doc.addEventListener('click', function () { setTimeout(pedir, 0); setTimeout(pedir, 200); }, true);
     } catch (e) {}
   }

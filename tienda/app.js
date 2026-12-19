@@ -207,7 +207,10 @@
         var t = (bs[i].firstChild && bs[i].firstChild.nodeType === 3 ? bs[i].firstChild.nodeValue : txt(bs[i])).trim();
         if (t === String(talla)) { bt = bs[i]; break; }
       }
-      if (!bt || bt.disabled) {
+      // Pregunta al inventario (stock.js) aunque el botón aún no esté tachado
+      var hay = null;
+      try { if (window.__lkStockTalla) hay = window.__lkStockTalla(nombre, talla); } catch (e) {}
+      if (!bt || bt.disabled || hay === 0) {
         var x = boton(dlg, '×') || dlg.querySelector('[aria-label="Cerrar"]');
         if (x) x.click();
         return responder(fuente, { lk: bt ? 'agotada' : 'nohay' });
