@@ -12,6 +12,16 @@
   window.__lkApp = 1;
   if (/^\/ciudad/i.test(location.pathname)) return;
 
+  /* Stock real por talla: se carga desde aquí con la versión de cada 5 minutos.
+     La etiqueta de stock.js en GoHighLevel no lleva versión y el navegador la guarda hasta 7 días,
+     así que los clientes podían seguir con la copia vieja. Si ya corrió la nueva, no hace nada. */
+  if (!window.__lkStock2) {
+    var st = document.createElement('script');
+    st.src = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/stock.js?v=' + Math.floor(Date.now() / 3e5);
+    st.async = true;
+    document.head.appendChild(st);
+  }
+
   /* Botón "Entrar a Ciudad Leeds 3D": la tienda se cierra antes de abrir la ciudad.
      Si la tienda (con todas sus fotos) queda abierta por detrás, el celular se queda sin
      memoria y la ciudad no carga. Escribiendo la dirección sí cargaba porque no había tienda detrás. */

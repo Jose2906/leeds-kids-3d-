@@ -7,8 +7,10 @@
    Los productos que no están en MAPA se dejan como están.
    Para probar sin activarlo para todos: leedskids.com.co/?stock=1  (y ?stock=0 para quitar la prueba) */
 (function () {
-  if (window.__lkStock) return;
-  window.__lkStock = 1;
+  // __lkStock2: la versión vieja (guardada en el navegador hasta 7 días) usaba __lkStock y
+  // venía apagada; con otra marca esta versión corre aunque la vieja ya haya corrido.
+  if (window.__lkStock2) return;
+  window.__lkStock2 = 1;
   if (/^\/ciudad/i.test(location.pathname)) return; // la ciudad 3D no se toca
 
   var ACTIVO = true; // true = visible para todos los clientes
