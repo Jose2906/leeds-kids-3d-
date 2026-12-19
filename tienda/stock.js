@@ -145,7 +145,11 @@
   var RETIRADOS = {};
   ['Conjunto Every Day', 'Conjunto New York Yankees', 'Conjunto LDS', 'Conjunto Brilliant Mind',
    'Conjunto Stay Wild', 'Conjunto Chasers', 'Conjunto Anton Volney', 'Conjunto NY Classic',
-   'Conjunto Amazing Spider-Man', 'Conjunto NYC'].forEach(function (n) { RETIRADOS[norm(n)] = 1; });
+   'Conjunto Amazing Spider-Man', 'Conjunto NYC',
+   // 19 dic 2026: tampoco llegaron a la tienda
+   'Conjunto City Rider', 'Conjunto LDS Championship', 'Camiseta Rebel', 'Camiseta Never Ending Madness',
+   'Camiseta Never Ending Madness Verde', 'Camiseta Winter Nights', 'Camiseta Gods Club', 'Camiseta Unknown',
+   'Camiseta Special Person'].forEach(function (n) { RETIRADOS[norm(n)] = 1; });
 
   // Id del inventario de un producto de la web (por MAPA, "Nombre en la página" o nombre igual)
   function invId(nombre) {
