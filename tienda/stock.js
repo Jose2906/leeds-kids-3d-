@@ -11,7 +11,7 @@
   window.__lkStock = 1;
   if (/^\/ciudad/i.test(location.pathname)) return; // la ciudad 3D no se toca
 
-  var ACTIVO = false; // true = visible para todos los clientes
+  var ACTIVO = true; // true = visible para todos los clientes
 
   var q = location.search || '';
   try {
