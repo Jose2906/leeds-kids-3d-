@@ -9,6 +9,8 @@
    Si no hay ninguno, el producto se deja como está.
    Además, los productos que en la app tienen "Mostrar en la tienda web", "Nombre en la página",
    foto de frente y unidades, se agregan solos a la tienda; cuando se agotan se esconden.
+   Pago en línea: antes de abrir Wompi se revisa que las tallas del carrito sigan disponibles, y lo que
+   lleva el pedido se anota para la app; cuando Wompi aprueba el pago, la app crea la venta y descuenta sola.
    Para probar sin activarlo para todos: leedskids.com.co/?stock=1  (y ?stock=0 para quitar la prueba) */
 (function () {
   // __lkStock2: la versión vieja (guardada en el navegador hasta 7 días) usaba __lkStock y
@@ -116,12 +118,14 @@
     return m;
   }
 
+  var promesa = null;
   function cargar() {
-    if (cargando || !window.fetch) return;
+    if (cargando && promesa) return promesa;
+    if (!window.fetch) return Promise.resolve();
     cargando = true;
     var ctl = window.AbortController ? new AbortController() : null;
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    fetch(API + '?_=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+    promesa = fetch(API + '?_=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
         var m = limpiar(d);
@@ -131,13 +135,19 @@
         if (m && Object.keys(m).length) { S = m; NOM = nom || {}; NOMW = nomw || {}; NUEVOS = web || []; cargadoEn = Date.now(); }
       })
       .catch(function () {})
-      .then(function () { clearTimeout(t); cargando = false; pedir(); });
+      .then(function () { clearTimeout(t); cargando = false; promesa = null; pedir(); });
+    return promesa;
+  }
+
+  // Id del inventario de un producto de la web (por MAPA, "Nombre en la página" o nombre igual)
+  function invId(nombre) {
+    var k = norm(nombre);
+    return MAPA.hasOwnProperty(k) ? MAPA[k] : NOMW.hasOwnProperty(k) ? NOMW[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
   }
 
   // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
   function info(nombre) {
-    var k = norm(nombre);
-    var id = MAPA.hasOwnProperty(k) ? MAPA[k] : NOMW.hasOwnProperty(k) ? NOMW[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
+    var k = norm(nombre), id = invId(nombre);
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
     TALLAS.forEach(function (t) {
@@ -381,9 +391,91 @@
     if (lista.length) W.__lkAgregar(JSON.parse(firma)); // copia propia de la tienda
   }
 
+  // ---------- Pago en línea anclado al inventario ----------
+  // Se manda al mismo enlace del inventario (solo anota; la app verifica cada pago con Wompi).
+  function enviar(obj) {
+    var body = JSON.stringify(obj);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(API, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' }, body: body }).catch(function () {}); } catch (e) {}
+  }
+  var COMPRA = {
+    // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
+    reserva: function (d, cart, form, byId, price) {
+      if (!d || !d.reference || !cart || !cart.length) return;
+      var items = [];
+      for (var i = 0; i < cart.length; i++) {
+        var l = cart[i], p = byId(l.id), nombre = p ? String(p[1]) : '';
+        var pid = String(l.id).indexOf('inv-') === 0 ? String(l.id).slice(4) : invId(nombre);
+        items.push({ pid: pid, talla: String(l.size), cant: Number(l.qty) || 1, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
+      }
+      form = form || {};
+      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items,
+        nombre: form.nombre || '', tel: form.tel || '', ciudad: form.ciudad || '', dir: form.dir || '' });
+    },
+    tx: function (ref, id) { if (ref && id) enviar({ a: 'tx', ref: String(ref), tx: String(id) }); },
+    // Antes de cobrar: trae el inventario de ese momento y dice qué del carrito ya no alcanza
+    revisar: function (cart, byId) {
+      var espera = new Promise(function (ok) { setTimeout(ok, 6000); });
+      return Promise.race([cargar(), espera]).then(function () {
+        var falta = [], pide = {};
+        (cart || []).forEach(function (l) {
+          var p = byId(l.id); if (!p) return;
+          var k = p[1] + '|' + l.size; pide[k] = (pide[k] || 0) + (Number(l.qty) || 1);
+          var inf = info(p[1]);
+          if (inf && (inf.u[String(l.size)] || 0) < pide[k]) falta.push(p[1] + ' talla ' + l.size);
+        });
+        pedir();
+        return falta;
+      });
+    }
+  };
+  var PAGO = '(' + function () {
+    if (window.__lkPago || typeof openPay !== 'function' || typeof FIRMA_URL === 'undefined' || !window.__lkCompra) return;
+    window.__lkPago = 1;
+    var C = window.__lkCompra, f0 = window.fetch;
+    // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
+    window.fetch = function (u) {
+      var pr = f0.apply(this, arguments);
+      try {
+        if (String(u && u.url || u) === FIRMA_URL) pr.then(function (r) { return r.clone().json(); })
+          .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price); }).catch(function () {});
+      } catch (e) {}
+      return pr;
+    };
+    // Antes de abrir el pago: ¿siguen disponibles las tallas del carrito?
+    var op = openPay;
+    openPay = function (total) {
+      var self = this, args = arguments, btn = document.getElementById('payOnline');
+      if (btn) btn.disabled = true;
+      return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {
+        if (btn) btn.disabled = false;
+        if (falta && falta.length) { toast('Lo sentimos, ya se agotó: ' + falta.join(', ') + '. Quítalo del carrito para poder pagar.'); return; }
+        return op.apply(self, args);
+      });
+    };
+    // Número del pago de Wompi (la app lo confirma con Wompi antes de descontar)
+    var pr0 = payResult;
+    payResult = function (t, d) {
+      try { if (t && t.id && d && d.reference) C.tx(d.reference, t.id); } catch (e) {}
+      return pr0.apply(this, arguments);
+    };
+    // Ya no se abre el link donde el cliente escribe el valor a mano
+    openPayLink = function () { toast('No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
+  } + ')();';
+
+  function instalarPago(doc) {
+    var W = doc.defaultView;
+    if (!W || W.__lkPago || typeof W.openPay !== 'function') return;
+    W.__lkCompra = COMPRA;
+    var sc = doc.createElement('script');
+    sc.textContent = PAGO;
+    (doc.head || doc.documentElement).appendChild(sc);
+  }
+
   function aplicarDoc(doc) {
     if (!doc || !doc.body) return;
     ponerEstilo(doc);
+    try { instalarPago(doc); } catch (e) {}
     if (!S) {
       // Mientras carga: igual se quita la frase de "5 unidades"
       var ds0 = doc.querySelectorAll('[role="dialog"],dialog');
