@@ -4,7 +4,7 @@
    - talla sin unidades: tachada, "Agotada" y no se puede elegir
    - talla con 1 o 2 unidades: "¡Últimas!"
    - producto sin unidades en ninguna talla: se oculta
-   - productos de RETIRADOS (ya no se venden): se ocultan y no se pueden pagar
+   - productos de RETIRADOS (ya no se venden) o cuya prenda se borró del inventario: se ocultan y no se pueden pagar
    Los productos que no están en MAPA se buscan por nombre: si en el inventario hay uno
    que se llama igual que en la web (p. ej. "Conjunto Stay Wild"), se conecta solo.
    Si no hay ninguno, el producto se deja como está.
@@ -163,6 +163,11 @@
     if (RETIRADOS[k] && !id) {
       var u0 = {}; TALLAS.forEach(function (t) { u0[t] = 0; });
       return { k: k, u: u0, tot: 0, disp: [] };
+    }
+    // Enlazado a una prenda que ya no existe en el inventario (la borraron): se trata como agotado y se esconde
+    if (id && S && !S[id]) {
+      var u1 = {}; TALLAS.forEach(function (t) { u1[t] = 0; });
+      return { k: k, u: u1, tot: 0, disp: [] };
     }
     if (!id || !S || !S[id]) return null;
     var st = S[id], u = {}, tot = 0, disp = [];
