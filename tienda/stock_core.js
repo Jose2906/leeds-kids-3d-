@@ -1,0 +1,594 @@
+/* Leeds Kid's · Stock real por talla en la tienda (leedskids.com.co)
+   Lee el inventario (app "Leeds Kids · Control", hoja productos) desde el enlace de solo lectura
+   y lo aplica sobre la tienda:
+   - talla sin unidades: tachada, "Agotada" y no se puede elegir
+   - talla con 1 o 2 unidades: "¡Últimas!"
+   - producto sin unidades en ninguna talla: se oculta
+   - productos de RETIRADOS (ya no se venden) o cuya prenda se borró del inventario: se ocultan y no se pueden pagar
+   Los productos que no están en MAPA se buscan por nombre: si en el inventario hay uno
+   que se llama igual que en la web (p. ej. "Conjunto Stay Wild"), se conecta solo.
+   Si no hay ninguno, el producto se deja como está.
+   Además, los productos que en la app tienen "Mostrar en la tienda web", "Nombre en la página",
+   foto de frente y unidades, se agregan solos a la tienda; cuando se agotan se esconden.
+   Pago en línea: antes de abrir Wompi se revisa que las tallas del carrito sigan disponibles, y lo que
+   lleva el pedido se anota para la app; cuando Wompi aprueba el pago, la app crea la venta y descuenta sola.
+   Para probar sin activarlo para todos: leedskids.com.co/?stock=1  (y ?stock=0 para quitar la prueba) */
+(function () {
+  // __lkStock2: la versión vieja (guardada en el navegador hasta 7 días) usaba __lkStock y
+  // venía apagada; con otra marca esta versión corre aunque la vieja ya haya corrido.
+  if (window.__lkStock2) return;
+  window.__lkStock2 = 1;
+  if (/^\/ciudad/i.test(location.pathname)) return; // la ciudad 3D no se toca
+
+  var ACTIVO = true; // true = visible para todos los clientes
+
+  var q = location.search || '';
+  try {
+    if (/[?&]stock=1\b/.test(q)) localStorage.setItem('lkStock', '1');
+    if (/[?&]stock=0\b/.test(q)) localStorage.removeItem('lkStock');
+  } catch (e) {}
+  var prueba = /[?&]stock=1\b/.test(q);
+  try { prueba = prueba || localStorage.getItem('lkStock') === '1'; } catch (e) {}
+  if (!ACTIVO && !prueba) return;
+
+  var API = 'https://script.google.com/macros/s/AKfycbx5lZxmKeO40XcAiOqa_MOr7uk9VA47TOs-MLm_Bu6-4eFJ-IPmO1YH8prcCO8CzTIJ/exec';
+  var TALLAS = ['2', '4', '6', '8', '10', '12', '14', '16'];
+
+  // Nombre en la web -> id del producto en el inventario
+  var MAPA = {
+    'conjunto magical': 'pmxhz4isiom0e',
+    'conjunto racing champions': 'pmxi4r4gzckm1',
+    'conjunto cruces': 'pmxhz0icy5kuu',
+    'conjunto graffiti tag': 'pmxhytyagkrg8',
+    'conjunto leeds style': 'pmxhyoh8jz64w',
+    'camiseta colombia': 'pmxccoehal6uv',
+    'camiseta never look back': 'pmxcghye2e4mn',
+    'camiseta cruces candidate': 'pmxdpgj6f0pfb',
+    'camiseta legend athletics': 'pmxdlq0djlbdt',
+    'conjunto favorite season 23': 'pmxhy0ukz9h84',
+    'conjunto california 95': 'pmxhxht91tqdb',
+    'conjunto passion 99': 'pmxhypck9ft1k',
+    'conjunto usa raiders 03': 'pmxhxcyf6rmy6',
+    'conjunto championships 32': 'pmxhxad5s179i',
+    'camiseta hope club': 'pmxdri72zasep',
+    'camiseta monday-friday': 'pmxcg1rfk45a5',
+    'camiseta hollywood': 'pmxcg7fiturhi',
+    'camiseta paris tokyo moscu': 'pmxcg49fe2qxf',
+    'camiseta art in progress': 'pmxdki4encri9',
+    'camiseta kids club': 'pmxcg0bxs3wfj',
+    'camiseta time to eat': 'pmxcgf45g4h2i',
+    'camiseta hello smile': 'pmxdrshvmznul',
+    'camiseta the club money': 'pmxdsclehzy3m',
+    'camiseta bulldogs 85': 'pmxccrtaiwxmp',
+    'conjunto human': 'pmxhxue2m54ka',
+    'conjunto air jumping': 'pmxhx8wqhcatz',
+    'conjunto minecraft': 'pmxhyq2sohha9',
+    'conjunto yup': 'pmxhx7bwb3cez',
+    'conjunto dragon ball z kame': 'pmxhyfadi8vmm'
+  };
+  var PERSONAJES = { 'conjunto minecraft': 1, 'conjunto dragon ball z kame': 1, 'conjunto amazing spider-man': 1 };
+
+  var S = null;          // id -> {talla: unidades}
+  var NOM = {};          // nombre del inventario (normalizado) -> id; solo nombres que no se repiten
+  var NOMW = {};         // "Nombre en la página" puesto en la app -> id (manda sobre NOM)
+  var NUEVOS = [];       // productos que la app manda a la página (con foto y nombre)
+  var VISTOS = {};       // nombres de productos que ya aparecieron en la tienda
+  var cargadoEn = 0;
+  var cargando = false;
+
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function txt(el) { return (el && el.textContent || '').replace(/\s+/g, ' ').trim(); }
+
+  // Lee el inventario como datos (JSON), sin ejecutar código que venga de fuera.
+  // Antes se cargaba como <script> (JSONP): si alguien llegaba a la cuenta de Google del
+  // inventario podía correr código en la tienda. Ahora solo se aceptan números por talla.
+  // Id de una foto de Google Drive: solo letras, números, - y _
+  function fotoId(v) { return typeof v === 'string' && /^[A-Za-z0-9_-]{10,100}$/.test(v) ? v : ''; }
+
+  function limpiar(d) {
+    if (!d || !Array.isArray(d.p)) return null;
+    var m = {}, nom = {}, nomw = {}, web = [];
+    for (var i = 0; i < d.p.length; i++) {
+      var p = d.p[i];
+      if (!p || typeof p.id !== 'string' || !p.stock || typeof p.stock !== 'object') continue;
+      var st = {};
+      TALLAS.forEach(function (t) {
+        var n = Math.floor(Number(p.stock[t]));
+        st[t] = isFinite(n) && n > 0 ? n : 0;
+      });
+      m[p.id] = st;
+      // Enlace automático: un producto del inventario con el mismo nombre que en la web
+      // (por ejemplo "Conjunto Stay Wild") se conecta solo, sin tocar MAPA.
+      var n = norm(p.modelo);
+      if (n) nom[n] = nom.hasOwnProperty(n) ? '' : p.id; // nombre repetido = no se adivina
+      // Productos que la app marca "Mostrar en la tienda web" con nombre y foto
+      var nw = typeof p.nombreWeb === 'string' ? p.nombreWeb.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+      if (p.enWeb === true && nw) {
+        var k = norm(nw);
+        nomw[k] = nomw.hasOwnProperty(k) ? '' : p.id;
+        var cat = /conjunto/i.test(p.tipo || '') ? 'Conjuntos' : /camiseta/i.test(p.tipo || '') ? 'Camisetas' : '';
+        var f1 = fotoId(p.fotoWeb), f2 = fotoId(p.fotoWeb2);
+        if (cat && f1) web.push({ id: p.id, nombre: nw, cat: cat, f1: f1, f2: f2,
+          desc: typeof p.descWeb === 'string' ? p.descWeb.replace(/\s+/g, ' ').trim().slice(0, 80) : '' });
+      }
+    }
+    m.__nom = nom; m.__nomw = nomw; m.__web = web;
+    return m;
+  }
+
+  var promesa = null;
+  function cargar() {
+    if (cargando && promesa) return promesa;
+    if (!window.fetch) return Promise.resolve();
+    cargando = true;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    promesa = fetch(API + '?_=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var m = limpiar(d);
+        // Si la respuesta viene vacía o dañada se conservan los últimos datos buenos
+        var nom = m && m.__nom, nomw = m && m.__nomw, web = m && m.__web;
+        if (m) { delete m.__nom; delete m.__nomw; delete m.__web; }
+        if (m && Object.keys(m).length) { S = m; NOM = nom || {}; NOMW = nomw || {}; NUEVOS = web || []; cargadoEn = Date.now(); }
+      })
+      .catch(function () {})
+      .then(function () { clearTimeout(t); cargando = false; promesa = null; pedir(); });
+    return promesa;
+  }
+
+  // Productos de la tienda que ya no se venden (la dueña los retiró el 19 dic 2026):
+  // se tratan como agotados en todas las tallas, así que no se muestran y no se pueden pagar.
+  var RETIRADOS = {};
+  ['Conjunto Every Day', 'Conjunto New York Yankees', 'Conjunto LDS', 'Conjunto Brilliant Mind',
+   'Conjunto Stay Wild', 'Conjunto Chasers', 'Conjunto Anton Volney', 'Conjunto NY Classic',
+   'Conjunto Amazing Spider-Man', 'Conjunto NYC',
+   // 19 dic 2026: tampoco llegaron a la tienda
+   'Conjunto City Rider', 'Conjunto LDS Championship', 'Camiseta Rebel', 'Camiseta Never Ending Madness',
+   'Camiseta Never Ending Madness Verde', 'Camiseta Winter Nights', 'Camiseta Gods Club', 'Camiseta Unknown',
+   'Camiseta Special Person'].forEach(function (n) { RETIRADOS[norm(n)] = 1; });
+
+  // Id del inventario de un producto de la web (por MAPA, "Nombre en la página" o nombre igual)
+  function invId(nombre) {
+    var k = norm(nombre);
+    return MAPA.hasOwnProperty(k) ? MAPA[k] : NOMW.hasOwnProperty(k) ? NOMW[k] : (NOM.hasOwnProperty(k) ? NOM[k] : '');
+  }
+
+  // Unidades por talla de un producto de la web; null si no está enlazado o no hay datos
+  function info(nombre) {
+    var k = norm(nombre), id = invId(nombre);
+    if (RETIRADOS[k] && !id) {
+      var u0 = {}; TALLAS.forEach(function (t) { u0[t] = 0; });
+      return { k: k, u: u0, tot: 0, disp: [] };
+    }
+    // Enlazado a una prenda que ya no existe en el inventario (la borraron): se trata como agotado y se esconde
+    if (id && S && !S[id]) {
+      var u1 = {}; TALLAS.forEach(function (t) { u1[t] = 0; });
+      return { k: k, u: u1, tot: 0, disp: [] };
+    }
+    if (!id || !S || !S[id]) return null;
+    var st = S[id], u = {}, tot = 0, disp = [];
+    TALLAS.forEach(function (t) {
+      var n = st[t] || 0;
+      u[t] = n; tot += n;
+      if (n > 0) disp.push(t);
+    });
+    return { k: k, u: u, tot: tot, disp: disp };
+  }
+
+  function listaTallas(d) {
+    if (d.length === TALLAS.length) return 'Tallas 2 a 16';
+    if (d.length === 1) return 'Talla ' + d[0];
+    return 'Tallas ' + d.slice(0, -1).join(', ') + ' y ' + d[d.length - 1];
+  }
+
+  var CSS =
+    '.lk-agotada{position:relative;opacity:1!important;text-decoration:line-through!important;cursor:not-allowed!important;' +
+    'background:#f4f4f4!important;color:#b3b3b3!important;border-color:#e6e6e6!important}' +
+    '.lk-ultimas{position:relative}' +
+    '.lk-tag{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);font-size:10px;line-height:1;' +
+    'font-weight:700;white-space:nowrap;pointer-events:none;letter-spacing:.01em}' +
+    '.lk-agotada .lk-tag{color:#6f6f6f}' +
+    '.lk-ultimas .lk-tag{color:#d0162b}' +
+    '.lk-tallas{row-gap:26px!important;padding-bottom:16px!important}' +
+    '.lk-nota{color:#555}';
+
+  function ponerEstilo(doc) {
+    if (doc.getElementById('lk-stock-css')) return;
+    var st = doc.createElement('style');
+    st.id = 'lk-stock-css';
+    st.textContent = CSS;
+    (doc.head || doc.documentElement).appendChild(st);
+  }
+
+  function marcarBoton(b, estado) {
+    // estado: 'ok' | 'ultimas' | 'agotada'
+    var tag = b.querySelector('.lk-tag');
+    var quiere = estado === 'agotada' ? 'Agotada' : estado === 'ultimas' ? '¡Últimas!' : '';
+    if (quiere) {
+      if (!tag) { tag = b.ownerDocument.createElement('span'); tag.className = 'lk-tag'; b.appendChild(tag); }
+      if (tag.textContent !== quiere) tag.textContent = quiere;
+    } else if (tag) {
+      tag.parentNode.removeChild(tag);
+    }
+    b.classList.toggle('lk-agotada', estado === 'agotada');
+    b.classList.toggle('lk-ultimas', estado === 'ultimas');
+    var bloquear = estado === 'agotada';
+    if (b.disabled !== bloquear) b.disabled = bloquear;
+    if (bloquear) {
+      b.setAttribute('aria-disabled', 'true');
+      b.setAttribute('title', 'Agotada');
+      if (b.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-pressed', 'false');
+    } else if (b.getAttribute('title') === 'Agotada') {
+      b.removeAttribute('aria-disabled');
+      b.removeAttribute('title');
+    }
+  }
+
+  function botonesTalla(raiz) {
+    var out = [];
+    var bs = raiz.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      var t = (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.nodeValue : txt(b)).trim();
+      t = t.replace(/(Agotada|¡Últimas!)$/, '').trim();
+      if (TALLAS.indexOf(t) >= 0) out.push({ b: b, t: t });
+    }
+    return out;
+  }
+
+  function aplicarDialogo(dlg) {
+    var h = dlg.querySelector('h1,h2,h3');
+    if (!h) return;
+    var bt = botonesTalla(dlg);
+    if (!bt.length) return;
+    var inf = info(txt(h));
+    // La frase "5 unidades disponibles por talla" no es real: se cambia o se quita
+    var nota = null, ps = dlg.querySelectorAll('p');
+    for (var i = 0; i < ps.length; i++) {
+      if (/unidad/i.test(ps[i].textContent) || ps[i].classList.contains('lk-nota')) { nota = ps[i]; break; }
+    }
+    var cont = bt[0].b.parentNode;
+    if (!inf) {
+      if (nota && nota.style.display !== 'none') nota.style.display = 'none';
+      return;
+    }
+    var hayAgotada = false, hayUltimas = false;
+    bt.forEach(function (x) {
+      var n = inf.u[x.t];
+      var e = n <= 0 ? 'agotada' : n <= 2 ? 'ultimas' : 'ok';
+      if (e === 'agotada') hayAgotada = true;
+      if (e === 'ultimas') hayUltimas = true;
+      marcarBoton(x.b, e);
+    });
+    if (cont && !cont.classList.contains('lk-tallas') && (hayAgotada || hayUltimas)) cont.classList.add('lk-tallas');
+    if (nota) {
+      var msg = hayAgotada ? 'Las tallas tachadas están agotadas.' : '';
+      if (!nota.classList.contains('lk-nota')) nota.classList.add('lk-nota');
+      if (msg) {
+        if (nota.textContent !== msg) nota.textContent = msg;
+        if (nota.style.display === 'none') nota.style.display = '';
+      } else if (nota.style.display !== 'none') {
+        nota.style.display = 'none';
+      }
+    }
+  }
+
+  function aplicarTarjetas(doc) {
+    var arts = doc.querySelectorAll('article');
+    for (var i = 0; i < arts.length; i++) {
+      var a = arts[i];
+      var h = a.querySelector('h1,h2,h3');
+      if (!h) continue;
+      VISTOS[norm(txt(h))] = 1;
+      var inf = info(txt(h));
+      if (!inf) continue;
+      var ocultar = inf.tot <= 0;
+      if (ocultar) {
+        if (a.style.display !== 'none') { a.style.display = 'none'; a.setAttribute('data-lk-oculto', '1'); }
+      } else if (a.getAttribute('data-lk-oculto')) {
+        a.style.display = '';
+        a.removeAttribute('data-lk-oculto');
+      }
+      // "Conjuntos · Tallas 2 a 16" -> tallas que de verdad hay
+      var els = a.querySelectorAll('div,span,p,small');
+      for (var j = 0; j < els.length; j++) {
+        var el = els[j];
+        if (el.children.length) continue;
+        var tt = el.textContent;
+        var m = /^(.*?·\s*)Talla/.exec(tt);
+        if (!m) continue;
+        if (!el.getAttribute('data-lk-orig')) el.setAttribute('data-lk-orig', tt);
+        var nuevo = inf.disp.length ? m[1] + listaTallas(inf.disp) : el.getAttribute('data-lk-orig');
+        if (tt !== nuevo) el.textContent = nuevo;
+        break;
+      }
+    }
+  }
+
+  function aplicarConteos(doc) {
+    if (!S) return;
+    var oc = { Todo: 0, Conjuntos: 0, Camisetas: 0, Personajes: 0 };
+    var ks = Object.keys(MAPA);
+    Object.keys(VISTOS).forEach(function (k) { if (!MAPA.hasOwnProperty(k)) ks.push(k); });
+    ks.forEach(function (k) {
+      var inf = info(k);
+      if (!inf || inf.tot > 0) return;
+      oc.Todo++;
+      if (/^conjunto/.test(k)) oc.Conjuntos++;
+      if (/^camiseta/.test(k)) oc.Camisetas++;
+      if (PERSONAJES[k]) oc.Personajes++;
+    });
+    var bs = doc.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      var m = /^(Todo|Conjuntos|Camisetas|Personajes)\s*(\d+)$/.exec(txt(b));
+      if (!m) continue;
+      var orig = b.getAttribute('data-lk-n');
+      if (!orig) { orig = m[2]; b.setAttribute('data-lk-n', orig); }
+      var quiere = String(Math.max(0, Number(orig) - oc[m[1]]));
+      if (m[2] === quiere) continue;
+      var w = doc.createTreeWalker(b, 4, null);
+      var nodo, ultimo = null;
+      while ((nodo = w.nextNode())) { if (/\d/.test(nodo.nodeValue)) ultimo = nodo; }
+      if (ultimo) ultimo.nodeValue = ultimo.nodeValue.replace(/\d+/, quiere);
+    }
+    // "48 productos" -> los que se ven
+    var hayOcultos = doc.querySelector('article[data-lk-oculto]');
+    var cand = doc.querySelectorAll('div,span,p');
+    for (var j = 0; j < cand.length; j++) {
+      var el = cand[j];
+      if (el.children.length) continue;
+      var mm = /^(\d+) productos?$/.exec(txt(el));
+      if (!mm) continue;
+      if (!hayOcultos) break;
+      var vis = 0, arts = doc.querySelectorAll('article');
+      for (var k = 0; k < arts.length; k++) {
+        if (arts[k].getAttribute('data-lk-oculto')) continue;
+        var cs = (doc.defaultView || window).getComputedStyle(arts[k]);
+        if (cs.display !== 'none') vis++;
+      }
+      var q2 = vis + (vis === 1 ? ' producto' : ' productos');
+      if (txt(el) !== q2) el.textContent = q2;
+      break;
+    }
+  }
+
+  // Pone en la tienda los productos nuevos que vienen de la app (con unidades, nombre y foto).
+  // Corre dentro de la tienda para usar su propia lista (P), sus fotos (IMG) y su forma de dibujar.
+  var AGREGAR = '(' + function () {
+    if (window.__lkAgregar) return;
+    var G = 'https://lh3.googleusercontent.com/d/';
+    var nz = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+    window.__lkAgregar = function (L) {
+      if (typeof P === 'undefined' || typeof IMG === 'undefined' || typeof renderGrid !== 'function') return;
+      var hay = {}, nuevo = false;
+      P.forEach(function (p) { hay[nz(p[1])] = 1; });
+      for (var i = L.length - 1; i >= 0; i--) {
+        var x = L[i], id = 'inv-' + x.id;
+        if (byId(id) || hay[nz(x.nombre)]) continue;
+        P.unshift([id, x.nombre, x.cat, x.desc, x.f2 ? 1 : 0, 0]);
+        IMG[id] = G + x.f1;
+        if (x.f2) IMG[id + '-espalda'] = G + x.f2;
+        hay[nz(x.nombre)] = 1; nuevo = true;
+      }
+      if (!nuevo) return;
+      // El carrito guardado se leyó antes de que estos productos existieran: se recuperan sus líneas
+      try {
+        var g = JSON.parse(localStorage.getItem('leeds-cart-v3') || '[]');
+        if (Array.isArray(g)) g.forEach(function (l) {
+          if (l && byId(l.id) && !state.cart.some(function (c) { return c.id === l.id && c.size === l.size; })) state.cart.push(l);
+        });
+      } catch (e) {}
+      document.getElementById('catChips').innerHTML = FILTROS.filter(function (f) { return f === 'Todo' || P.some(function (p) { return match(p, f); }); })
+        .map(function (f) { return '<button data-f="' + f + '" aria-pressed="' + (f === state.f) + '">' + f + '<span class="n">' +
+          P.filter(function (p) { return match(p, f); }).length + '</span></button>'; }).join('');
+      setF(state.f);
+      if (typeof renderCart === 'function') try { renderCart(); } catch (e) {}
+    };
+  } + ')();';
+
+  function agregarNuevos(doc) {
+    var W = doc.defaultView;
+    if (!W || W === window || !NUEVOS.length || !doc.getElementById('catChips')) return;
+    if (!W.__lkAgregar) {
+      var sc = doc.createElement('script');
+      sc.textContent = AGREGAR;
+      (doc.head || doc.documentElement).appendChild(sc);
+    }
+    if (!W.__lkAgregar) return;
+    var lista = [];
+    for (var i = 0; i < NUEVOS.length; i++) {
+      var x = NUEVOS[i], inf = info(x.nombre);
+      if (!inf || inf.tot <= 0) continue; // agotado o sin datos: no se muestra
+      lista.push({ id: x.id, nombre: x.nombre, cat: x.cat, desc: x.desc, f1: x.f1, f2: x.f2 });
+    }
+    var firma = JSON.stringify(lista);
+    if (doc.__lkFirma === firma) return;
+    doc.__lkFirma = firma;
+    if (lista.length) W.__lkAgregar(JSON.parse(firma)); // copia propia de la tienda
+  }
+
+  // ---------- Pago en línea anclado al inventario ----------
+  // Se manda al mismo enlace del inventario (solo anota; la app verifica cada pago con Wompi).
+  function enviar(obj) {
+    var body = JSON.stringify(obj);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(API, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' }, body: body }).catch(function () {}); } catch (e) {}
+  }
+  var COMPRA = {
+    // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
+    reserva: function (d, cart, form, byId, price) {
+      if (!d || !d.reference || !cart || !cart.length) return;
+      var items = [];
+      for (var i = 0; i < cart.length; i++) {
+        var l = cart[i], p = byId(l.id), nombre = p ? String(p[1]) : '';
+        var pid = String(l.id).indexOf('inv-') === 0 ? String(l.id).slice(4) : invId(nombre);
+        items.push({ pid: pid, talla: String(l.size), cant: Number(l.qty) || 1, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
+      }
+      form = form || {};
+      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items,
+        nombre: form.nombre || '', tel: form.tel || '', ciudad: form.ciudad || '', dir: form.dir || '' });
+    },
+    tx: function (ref, id) { if (ref && id) enviar({ a: 'tx', ref: String(ref), tx: String(id) }); },
+    // Antes de cobrar: trae el inventario de ese momento y dice qué del carrito ya no alcanza
+    revisar: function (cart, byId) {
+      var espera = new Promise(function (ok) { setTimeout(ok, 6000); });
+      return Promise.race([cargar(), espera]).then(function () {
+        var falta = [], pide = {};
+        (cart || []).forEach(function (l) {
+          var p = byId(l.id); if (!p) return;
+          var k = p[1] + '|' + l.size; pide[k] = (pide[k] || 0) + (Number(l.qty) || 1);
+          var inf = info(p[1]);
+          if (inf && (inf.u[String(l.size)] || 0) < pide[k]) falta.push(p[1] + ' talla ' + l.size);
+        });
+        pedir();
+        return falta;
+      });
+    }
+  };
+  var PAGO = '(' + function () {
+    if (window.__lkPago || typeof openPay !== 'function' || typeof FIRMA_URL === 'undefined' || !window.__lkCompra) return;
+    window.__lkPago = 1;
+    var C = window.__lkCompra, f0 = window.fetch;
+    // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
+    window.fetch = function (u) {
+      var pr = f0.apply(this, arguments);
+      try {
+        if (String(u && u.url || u) === FIRMA_URL) pr.then(function (r) { return r.clone().json(); })
+          .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price); }).catch(function () {});
+      } catch (e) {}
+      return pr;
+    };
+    // Antes de abrir el pago: ¿siguen disponibles las tallas del carrito?
+    var op = openPay;
+    openPay = function (total) {
+      var self = this, args = arguments, btn = document.getElementById('payOnline');
+      if (btn) btn.disabled = true;
+      return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {
+        if (btn) btn.disabled = false;
+        if (falta && falta.length) { toast('Lo sentimos, ya se agotó: ' + falta.join(', ') + '. Quítalo del carrito para poder pagar.'); return; }
+        return op.apply(self, args);
+      });
+    };
+    // Número del pago de Wompi (la app lo confirma con Wompi antes de descontar)
+    var pr0 = payResult;
+    payResult = function (t, d) {
+      try { if (t && t.id && d && d.reference) C.tx(d.reference, t.id); } catch (e) {}
+      return pr0.apply(this, arguments);
+    };
+    // Ya no se abre el link donde el cliente escribe el valor a mano
+    openPayLink = function () { toast('No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
+  } + ')();';
+
+  function instalarPago(doc) {
+    var W = doc.defaultView;
+    if (!W || W.__lkPago || typeof W.openPay !== 'function') return;
+    W.__lkCompra = COMPRA;
+    var sc = doc.createElement('script');
+    sc.textContent = PAGO;
+    (doc.head || doc.documentElement).appendChild(sc);
+  }
+
+  function aplicarDoc(doc) {
+    if (!doc || !doc.body) return;
+    ponerEstilo(doc);
+    try { instalarPago(doc); } catch (e) {}
+    if (!S) {
+      // Mientras carga: igual se quita la frase de "5 unidades"
+      var ds0 = doc.querySelectorAll('[role="dialog"],dialog');
+      for (var z = 0; z < ds0.length; z++) {
+        var ps0 = ds0[z].querySelectorAll('p');
+        for (var y = 0; y < ps0.length; y++) if (/unidades disponibles/i.test(ps0[y].textContent) && ps0[y].style.display !== 'none') ps0[y].style.display = 'none';
+      }
+      return;
+    }
+    try { agregarNuevos(doc); } catch (e) {}
+    aplicarTarjetas(doc);
+    aplicarConteos(doc);
+    var ds = doc.querySelectorAll('[role="dialog"],dialog');
+    for (var i = 0; i < ds.length; i++) aplicarDialogo(ds[i]);
+  }
+
+  // Documentos donde puede estar la tienda: esta página y sus iframes del mismo sitio
+  function docs() {
+    var out = [document];
+    var fr = document.querySelectorAll('iframe');
+    for (var i = 0; i < fr.length; i++) {
+      try { var d = fr[i].contentDocument; if (d && d.body) out.push(d); } catch (e) {}
+    }
+    return out;
+  }
+
+  // Unidades de una talla, para otros scripts de la tienda (el perchero 3D).
+  // Devuelve null si el producto no está enlazado o el inventario aún no cargó.
+  window.__lkStockTalla = function (nombre, talla) {
+    var inf = info(nombre);
+    return inf ? (inf.u[String(talla)] || 0) : null;
+  };
+
+  // Freno de verdad: aunque el botón todavía no se haya tachado (el script marca cada 40 ms,
+  // y el perchero hace clic por código), una talla agotada no se puede elegir ni agregar.
+  function dialogoDe(el) {
+    return el && el.closest ? el.closest('[role="dialog"],dialog') : null;
+  }
+  function frenar(e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    var dlg = dialogoDe(b);
+    if (!b || !dlg || !S) return;
+    var h = dlg.querySelector('h1,h2,h3');
+    var inf = h && info(txt(h));
+    if (!inf) return;
+    var t = (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.nodeValue : txt(b)).trim()
+      .replace(/(Agotada|¡Últimas!)$/, '').trim();
+    var bloquear = false;
+    if (TALLAS.indexOf(t) >= 0) {
+      dlg.__lkTalla = t;
+      if (inf.u[t] <= 0) { bloquear = true; marcarBoton(b, 'agotada'); }
+    } else if (/agregar al carrito|comprar/i.test(txt(b)) && dlg.__lkTalla && inf.u[dlg.__lkTalla] <= 0) {
+      bloquear = true;
+    }
+    if (bloquear) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      pedir();
+    }
+  }
+
+  var vigilados = [];
+  function vigilar(doc) {
+    if (vigilados.indexOf(doc) >= 0) return;
+    vigilados.push(doc);
+    try {
+      new MutationObserver(pedir).observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
+      var W = doc.defaultView || window;
+      W.addEventListener('click', frenar, true); // antes que la tienda
+      doc.addEventListener('click', function () { setTimeout(pedir, 0); setTimeout(pedir, 200); }, true);
+    } catch (e) {}
+  }
+
+  var pendiente = false;
+  function pedir() {
+    if (pendiente) return;
+    pendiente = true;
+    setTimeout(function () {
+      pendiente = false;
+      var ds = docs();
+      for (var i = 0; i < ds.length; i++) {
+        vigilar(ds[i]);
+        try { aplicarDoc(ds[i]); } catch (e) {}
+      }
+    }, 40);
+  }
+
+  cargar();
+  pedir();
+  setInterval(pedir, 1500);
+  setInterval(function () {
+    if (!document.hidden && Date.now() - cargadoEn > 60000) cargar();
+  }, 15000);
+})();

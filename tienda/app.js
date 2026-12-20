@@ -15,9 +15,10 @@
   /* Stock real por talla: se carga desde aquí con la versión de cada 5 minutos.
      La etiqueta de stock.js en GoHighLevel no lleva versión y el navegador la guarda hasta 7 días,
      así que los clientes podían seguir con la copia vieja. Si ya corrió la nueva, no hace nada. */
-  if (!window.__lkStock2) {
+  if (!window.__lkStock2 && !window.__lkCargaStock) {
+    window.__lkCargaStock = 1;
     var st = document.createElement('script');
-    st.src = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/stock.js?v=' + Math.floor(Date.now() / 3e5);
+    st.src = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/stock_core.js?v=' + Math.floor(Date.now() / 3e5);
     st.async = true;
     document.head.appendChild(st);
   }
