@@ -482,6 +482,53 @@
     };
     // Ya no se abre el link donde el cliente escribe el valor a mano
     openPayLink = function () { toast('No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
+    // El pago se abre en la página completa (no dentro de la tienda): así PSE y Bancolombia,
+    // que llevan al banco, no quedan en blanco. Wompi devuelve al cliente con ?id=<transacción>.
+    var TOP = window; try { if (window.top.location.href) TOP = window.top; } catch (e) {}
+    var GUARDA = 'lkPagoPend';
+    window.WidgetCheckout = function (cfg) { this.cfg = cfg; };
+    window.WidgetCheckout.prototype.open = function () {
+      var c = this.cfg, cd = c.customerData || {}, q = [
+        ['public-key', c.publicKey], ['currency', c.currency], ['amount-in-cents', c.amountInCents],
+        ['reference', c.reference], ['signature:integrity', c.signature && c.signature.integrity],
+        ['redirect-url', TOP.location.origin + TOP.location.pathname],
+        ['customer-data:full-name', cd.fullName], ['customer-data:phone-number', cd.phoneNumber],
+        ['customer-data:phone-number-prefix', cd.phoneNumber ? cd.phoneNumberPrefix : '']
+      ].filter(function (x) { return x[1] !== undefined && x[1] !== null && x[1] !== ''; })
+        .map(function (x) { return encodeURIComponent(x[0]) + '=' + encodeURIComponent(x[1]); }).join('&');
+      try {
+        localStorage.setItem(GUARDA, JSON.stringify({ ref: c.reference, cents: c.amountInCents, msg: orderMessage(),
+          nombre: (typeof form === 'object' && form && form.nombre) || '', t: Date.now() }));
+      } catch (e) {}
+      var url = 'https://checkout.wompi.co/p/?' + q;
+      setTimeout(function () { TOP.location.href = url; }, 500); // deja salir el aviso del pedido
+    };
+    // De vuelta de Wompi: mostrar el resultado y anotar la transacción
+    (function () {
+      var id = null; try { id = new URLSearchParams(TOP.location.search).get('id'); } catch (e) {}
+      if (!id || !/^[A-Za-z0-9_-]{4,80}$/.test(id)) return;
+      try { TOP.history.replaceState(null, '', TOP.location.pathname + TOP.location.hash); } catch (e) {}
+      var g = {}; try { g = JSON.parse(localStorage.getItem(GUARDA) || '{}') || {}; } catch (e) {}
+      fetch('https://production.wompi.co/v1/transactions/' + encodeURIComponent(id))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var t = j && j.data; if (!t || !t.reference) return;
+          var d = { reference: t.reference, amountInCents: t.amount_in_cents, total: Math.round(t.amount_in_cents) / 100 };
+          if (g.nombre && typeof form === 'object' && form && !form.nombre) form.nombre = g.nombre;
+          if (t.status === 'APPROVED' || t.status === 'PENDING') { try { localStorage.removeItem(GUARDA); } catch (e) {} }
+          try { openCart(); } catch (e) {}
+          payResult(t, d, g.ref === t.reference && g.msg ? g.msg : '');
+          // Que la tienda no tape el resultado al volver a dibujar el carrito; se suelta al cerrarlo
+          if (t.status === 'APPROVED' || t.status === 'PENDING') {
+            var rc = renderCart;
+            renderCart = function () {
+              var c = document.getElementById('cart');
+              if (c && !c.hidden && !state.cart.length) return; // sigue mostrando el resultado del pago
+              renderCart = rc; return rc.apply(this, arguments);  // cerró el carrito o agregó algo: vuelve a lo normal
+            };
+          }
+        }).catch(function () {});
+    })();
   } + ')();';
 
   function instalarPago(doc) {
