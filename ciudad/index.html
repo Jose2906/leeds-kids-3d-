@@ -267,7 +267,7 @@ const EQUA=navigator.userAgent,EQN=PHONE?'celular':(/iPad/.test(EQUA)||(/Macinto
 /* Modo liviano: si la ciudad se cerró sola mientras cargaba (o hubo que reintentar), entra más liviana por 3 días.
    Si la página se va al fondo (cambiar de app, una llamada) no cuenta como cierre: el sistema puede cerrarla allá sin que sea culpa de la ciudad. */
 let LQ=false;try{const bt=sessionStorage.getItem('lkCityBoot')==='1',now=Date.now();if(bt)localStorage.setItem('lkCityLQ',String(now));const q=+localStorage.getItem('lkCityLQ')||0;LQ=bt||sessionStorage.getItem('lkAuto')==='1'||(q>1&&now-q<2592e5);sessionStorage.setItem('lkCityBoot','1');addEventListener('pagehide',()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}});document.addEventListener('visibilitychange',()=>{try{if(document.hidden)sessionStorage.removeItem('lkCityBoot');else if(!window.__lkReady)sessionStorage.setItem('lkCityBoot','1')}catch(_){}})}catch(_){}
-const PRX=TOUCH?(LQ?1:1.5):2;
+const PRX=TOUCH?(LQ?1:1.5):1.5;
 /* Si el equipo no deja abrir el 3D (o lo apaga por memoria): primero se reintenta solo una vez en modo liviano;
    si vuelve a pasar, se explica qué hacer y se ofrece la tienda normal */
 function no3D(lost){if(window.__lkStop)return;window.__lkStop=1;let auto=0;try{localStorage.setItem('lkCityLQ',String(Date.now()));if(sessionStorage.getItem('lkAuto')!=='1'){sessionStorage.setItem('lkAuto','1');auto=1}}catch(_){}let l=document.getElementById('load');if(!l){l=document.createElement('div');l.id='load';document.body.appendChild(l)}l.style.opacity=1;l.style.zIndex=99;if(auto){l.innerHTML='<div style="max-width:360px;line-height:1.5">Ajustando la ciudad para '+(EQN==='tablet'?'esta tablet':'este '+EQN)+'…</div>';setTimeout(()=>location.reload(),900);return}l.innerHTML='<div style="max-width:360px;line-height:1.5">'+(lost?'El 3D se detuvo porque '+EQEL+' necesitó memoria.':EQES+' no dejó abrir el 3D en este momento.')+'<small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">'+(TOUCH?'Cierra las otras pestañas y apps, cierra el navegador del todo (desliza la app hacia arriba en el selector de apps), ábrelo otra vez y vuelve a entrar. Si sigue igual, reinicia '+EQEL+'.':'Cierra las otras pestañas, cierra el navegador del todo, ábrelo otra vez y vuelve a entrar. Si sigue igual, actualiza el navegador (Chrome, Safari o Edge).')+'</small><button onclick="location.reload()" style="margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}
@@ -1022,7 +1022,13 @@ function zoneOf(x,z){if(inShop)return inShop.short;const r=Math.hypot(x,z),a=Mat
 
 /* ---------- bucle ---------- */
 const mark=new THREE.Mesh(new THREE.ConeGeometry(.14,.3,4),M.neon);mark.rotation.x=Math.PI;mark.visible=false;S.add(mark);
-const TV=new THREE.Vector3(),DV=new THREE.Vector3(),CT=new THREE.Vector3(0,1.35,13),RV=new THREE.Vector3();let baseFov=56,shoulder=0,pr=Math.min(devicePixelRatio,PRX),prMax=pr,prMin=Math.min(pr,TOUCH?.75:1),ft=0,fn=0;
+const TV=new THREE.Vector3(),DV=new THREE.Vector3(),CT=new THREE.Vector3(0,1.35,13),RV=new THREE.Vector3();let baseFov=56,shoulder=0,pr=Math.min(devicePixelRatio,PRX),prMax=pr,prMin=Math.min(pr,TOUCH?.75:.85),ft=0,fn=0,QN=0,qEsp=0;
+/* Calidad automática: si el equipo no alcanza ~50 cuadros por segundo, primero baja la resolución y luego las sombras
+   (1: sombras más livianas, 2: sombras cada 2 cuadros, 3: sin sombras). Si sobra, vuelve a subir. Se recuerda 7 días por equipo. */
+function setQ(n){QN=n;const big=TOUCH?(LQ?512:1024):2048,sz=n>=1?Math.min(big,1024):big;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=n<2;R.shadowMap.needsUpdate=true;const cs=n<3;if(sun.castShadow!==cs)sun.castShadow=cs}
+function guardaQ(){try{localStorage.setItem('lkCityQ',JSON.stringify({q:QN,pr,t:Date.now()}))}catch(_){}}
+try{const g=JSON.parse(localStorage.getItem('lkCityQ')||'null');if(g&&Date.now()-g.t<6048e5){pr=Math.max(prMin,Math.min(prMax,+g.pr||prMax));R.setPixelRatio(pr);setQ(Math.max(0,Math.min(3,g.q|0)))}}catch(_){}
+window.__lkQ=()=>({pr,q:QN});
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?66:56;cam.fov=baseFov;cam.updateProjectionMatrix()}addEventListener('resize',size);
 function update(dt,t){
  let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+JX,iz=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-JY;let mag=Math.hypot(ix,iz);if(mag>1){ix/=mag;iz/=mag;mag=1}
@@ -1068,8 +1074,8 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  {const fv=baseFov+(playing&&PL.spd>6?5:0);if(Math.abs(cam.fov-fv)>.05){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}}
  sky.position.copy(cam.position);
  const sx=Math.round(PL.p.x/2)*2,sz=Math.round(PL.p.z/2)*2;sun.target.position.set(sx,0,sz);sun.position.set(sx+SUNV.x,SUNV.y,sz+SUNV.z);
- R.render(S,cam);updSignals(tm);if((fr++&1)===0)drawMap();
- ft+=dt;fn++;if(fn>=90){const a=ft/fn;ft=fn=0;if(a>1/30&&pr>prMin){pr=Math.max(prMin,pr-.25);R.setPixelRatio(pr);size()}else if(a<1/58&&pr<prMax){pr=Math.min(prMax,pr+.25);R.setPixelRatio(pr);size()}}}
+ if(QN===2)R.shadowMap.needsUpdate=(fr&1)===0;R.render(S,cam);updSignals(tm);if(fr++%3===0)drawMap();
+ const rd=(now-(frame.prev||now))/1000;frame.prev=now;if(rd>0&&rd<.25){ft+=rd;fn++}if(fn>=60){const a=ft/fn;ft=fn=0;if(qEsp>0)qEsp--;else if(a>1/48){if(pr>prMin){pr=Math.max(prMin,pr-.25);R.setPixelRatio(pr);size()}else if(QN<3)setQ(QN+1);qEsp=2;guardaQ()}else if(a<1/57){if(pr<prMax){pr=Math.min(prMax,pr+.25);R.setPixelRatio(pr);size();qEsp=2;guardaQ()}else if(QN>0&&a<1/59){setQ(QN-1);qEsp=3;guardaQ()}}}}
 let running=true;function loop(now){if(running)requestAnimationFrame(loop);if(!P3busy())frame(now)}
 
 /* ---------- arranque ---------- */
