@@ -428,6 +428,13 @@
     return RE_CORREO.test(c) ? c : '';
   }
   var W0 = function () { return window.__lkTiendaWin || window; };
+  // Cédula (opcional) para que la factura electrónica salga a nombre del cliente
+  function docCliente() {
+    var c = '';
+    try { c = (W0().document.getElementById('f-doc') || {}).value || W0().localStorage.getItem('lkDoc') || ''; } catch (e) {}
+    c = String(c).replace(/\D/g, '');
+    return /^\d{5,12}$/.test(c) ? c : '';
+  }
   var COMPRA = {
     correo: function () { return correoCliente(); },
     // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
@@ -440,7 +447,7 @@
         items.push({ pid: pid, talla: String(l.size), cant: Number(l.qty) || 1, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
       }
       form = form || {};
-      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items, correo: correoCliente(),
+      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items, correo: correoCliente(), doc: docCliente(),
         nombre: form.nombre || '', tel: form.tel || '', ciudad: form.ciudad || '', dir: form.dir || '' });
     },
     tx: function (ref, id) { if (ref && id) enviar({ a: 'tx', ref: String(ref), tx: String(id) }); },
@@ -483,6 +490,11 @@
       lab.insertAdjacentHTML('afterend', '<label class="f">Correo <small style="font-weight:400">(ahí te llega la confirmación y la guía de tu pedido)</small>' +
         '<input id="f-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="tucorreo@gmail.com"></label>');
       var i = document.getElementById('f-correo'); i.value = guardado;
+      var docG = ''; try { docG = localStorage.getItem('lkDoc') || ''; } catch (e) {}
+      i.closest('label').insertAdjacentHTML('afterend', '<label class="f">Cédula <small style="font-weight:400">(opcional, para tu factura electrónica)</small>' +
+        '<input id="f-doc" inputmode="numeric" autocomplete="off" placeholder="Ej: 1144000000"></label>');
+      var dI = document.getElementById('f-doc'); dI.value = docG;
+      dI.addEventListener('input', function () { try { localStorage.setItem('lkDoc', dI.value.replace(/\D/g, '')); } catch (e) {} });
       i.addEventListener('input', function () { try { localStorage.setItem('lkCorreo', i.value.trim().toLowerCase()); } catch (e) {} i.style.borderColor = ''; });
     };
     var rc0 = renderCart;
