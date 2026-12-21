@@ -478,7 +478,22 @@
     var pr0 = payResult;
     payResult = function (t, d) {
       try { if (t && t.id && d && d.reference) C.tx(d.reference, t.id); } catch (e) {}
-      return pr0.apply(this, arguments);
+      var res = pr0.apply(this, arguments);
+      // El seguimiento va por correo (no por WhatsApp): la app le escribe al cliente y le manda la guía
+      try {
+        if (t && (t.status === 'APPROVED' || t.status === 'PENDING')) {
+          var ps = document.querySelectorAll('#cartBody .paid-ok p'), ult = ps[ps.length - 1];
+          if (ult) ult.innerHTML = '📧 En unos minutos te llega la confirmación a tu correo' + (t.customer_email ? ' <b>' + esc(t.customer_email) + '</b>' : '') +
+            '. Por ese mismo correo te avisamos cuando tu pedido salga, con la transportadora y el número de guía para que lo sigas.';
+          var foot = document.getElementById('cartFoot'), a = foot && foot.querySelector('a.wa');
+          if (a) { a.textContent = '¿Dudas? Escríbenos por WhatsApp'; a.classList.add('ghost'); }
+          if (foot && !document.getElementById('lkSeguir')) {
+            foot.insertAdjacentHTML('afterbegin', '<button type="button" class="btn wide" id="lkSeguir" style="margin-bottom:8px">Seguir comprando</button>');
+            document.getElementById('lkSeguir').onclick = function () { try { closeCart(); } catch (e) {} };
+          }
+        }
+      } catch (e) {}
+      return res;
     };
     // Ya no se abre el link donde el cliente escribe el valor a mano
     openPayLink = function () { toast('No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
