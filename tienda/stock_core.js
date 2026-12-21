@@ -419,7 +419,17 @@
     try { if (navigator.sendBeacon && navigator.sendBeacon(API, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
     try { fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' }, body: body }).catch(function () {}); } catch (e) {}
   }
+  // Correo del cliente: Wompi lo esconde (j***@...), así que la tienda lo pide en el formulario
+  var RE_CORREO = /^[^@\s*]+@[^@\s*]+\.[^@\s*]+$/;
+  function correoCliente() {
+    var c = '';
+    try { c = (W0().document.getElementById('f-correo') || {}).value || W0().localStorage.getItem('lkCorreo') || ''; } catch (e) {}
+    c = String(c).trim().toLowerCase();
+    return RE_CORREO.test(c) ? c : '';
+  }
+  var W0 = function () { return window.__lkTiendaWin || window; };
   var COMPRA = {
+    correo: function () { return correoCliente(); },
     // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
     reserva: function (d, cart, form, byId, price) {
       if (!d || !d.reference || !cart || !cart.length) return;
@@ -430,7 +440,7 @@
         items.push({ pid: pid, talla: String(l.size), cant: Number(l.qty) || 1, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
       }
       form = form || {};
-      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items,
+      enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items, correo: correoCliente(),
         nombre: form.nombre || '', tel: form.tel || '', ciudad: form.ciudad || '', dir: form.dir || '' });
     },
     tx: function (ref, id) { if (ref && id) enviar({ a: 'tx', ref: String(ref), tx: String(id) }); },
@@ -464,8 +474,29 @@
       return pr;
     };
     // Antes de abrir el pago: ¿siguen disponibles las tallas del carrito?
+    // Campo "Correo" en el formulario (ahí le llegan la confirmación y la guía)
+    var RE_C = /^[^@\s*]+@[^@\s*]+\.[^@\s*]+$/;
+    var ponCorreo = function () {
+      var t = document.getElementById('f-tel'); if (!t || document.getElementById('f-correo')) return;
+      var lab = t.closest('label') || t;
+      var guardado = ''; try { guardado = localStorage.getItem('lkCorreo') || ''; } catch (e) {}
+      lab.insertAdjacentHTML('afterend', '<label class="f">Correo <small style="font-weight:400">(ahí te llega la confirmación y la guía de tu pedido)</small>' +
+        '<input id="f-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="tucorreo@gmail.com"></label>');
+      var i = document.getElementById('f-correo'); i.value = guardado;
+      i.addEventListener('input', function () { try { localStorage.setItem('lkCorreo', i.value.trim().toLowerCase()); } catch (e) {} i.style.borderColor = ''; });
+    };
+    var rc0 = renderCart;
+    renderCart = function () { var r = rc0.apply(this, arguments); try { ponCorreo(); } catch (e) {} return r; };
+    try { ponCorreo(); } catch (e) {}
     var op = openPay;
     openPay = function (total) {
+      var ci = document.getElementById('f-correo'), cv = ci ? ci.value.trim().toLowerCase() : C.correo();
+      if (!RE_C.test(cv)) {
+        toast('Escribe tu correo: ahí te llega la confirmación y la guía de tu pedido.');
+        if (ci) { ci.style.borderColor = '#c0392b'; ci.focus(); try { ci.scrollIntoView({ block: 'center' }); } catch (e) {} }
+        return;
+      }
+      try { localStorage.setItem('lkCorreo', cv); } catch (e) {}
       var self = this, args = arguments, btn = document.getElementById('payOnline');
       if (btn) btn.disabled = true;
       return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {
@@ -508,7 +539,8 @@
         ['reference', c.reference], ['signature:integrity', c.signature && c.signature.integrity],
         ['redirect-url', TOP.location.origin + TOP.location.pathname],
         ['customer-data:full-name', cd.fullName], ['customer-data:phone-number', cd.phoneNumber],
-        ['customer-data:phone-number-prefix', cd.phoneNumber ? cd.phoneNumberPrefix : '']
+        ['customer-data:phone-number-prefix', cd.phoneNumber ? cd.phoneNumberPrefix : ''],
+        ['customer-data:email', C.correo()]
       ].filter(function (x) { return x[1] !== undefined && x[1] !== null && x[1] !== ''; })
         .map(function (x) { return encodeURIComponent(x[0]) + '=' + encodeURIComponent(x[1]); }).join('&');
       try {
@@ -549,7 +581,7 @@
   function instalarPago(doc) {
     var W = doc.defaultView;
     if (!W || W.__lkPago || typeof W.openPay !== 'function') return;
-    W.__lkCompra = COMPRA;
+    W.__lkCompra = COMPRA; window.__lkTiendaWin = W;
     var sc = doc.createElement('script');
     sc.textContent = PAGO;
     (doc.head || doc.documentElement).appendChild(sc);
