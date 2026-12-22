@@ -481,8 +481,29 @@
     window.__lkPago = 1;
     var C = window.__lkCompra, f0 = window.fetch;
     // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
+    // El servicio de la firma solo conoce estos conjuntos. Los demás conjuntos cuestan lo mismo, así que la firma
+    // se pide con uno conocido; la prenda real va en la reserva y en el mensaje. Si el valor no es el del carrito, no se cobra.
+    var CONOCE = ' everyday human yankees lds brilliant staywild airjumping chasers minecraft anton nyclassic dbzkame amazingspider yup nyc ';
+    var firma = function (yo, args) {
+      var ini = args[1], cambio = false;
+      try {
+        var b = JSON.parse(ini.body), ref = byId('human');
+        b.items.forEach(function (l) {
+          var p = byId(l.id);
+          if (p && ref && CONOCE.indexOf(' ' + l.id + ' ') < 0 && p[2] === 'Conjuntos' && price(p) === price(ref)) { l.id = 'human'; cambio = true; }
+        });
+        if (cambio) ini = Object.assign({}, ini, { body: JSON.stringify(b) });
+      } catch (e) { cambio = false; ini = args[1]; }
+      var debe = Math.round((subtotal() + shipping()) * 100);
+      return f0.call(yo, args[0], ini).then(function (r) {
+        if (!cambio || !r.ok) return r;
+        return r.clone().json().then(function (d) {
+          return d.amountInCents === debe ? r : new Response('{"error":"El valor no coincide"}', { status: 409, headers: { 'Content-Type': 'application/json' } });
+        });
+      });
+    };
     window.fetch = function (u) {
-      var pr = f0.apply(this, arguments);
+      var pr = String(u && u.url || u) === FIRMA_URL ? firma(this, arguments) : f0.apply(this, arguments);
       try {
         if (String(u && u.url || u) === FIRMA_URL) pr.then(function (r) { return r.clone().json(); })
           .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price); }).catch(function () {});
