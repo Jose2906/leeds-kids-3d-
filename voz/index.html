@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Vender por voz</title>
+<style>
+:root{color-scheme:dark;--bg:#121212;--card:#1d1d1d;--ink:#f2f2f0;--mut:#a5a5a0;--line:#2e2e2e;--acc:#ff5a36;--ok:#5fd39a;--bad:#ff7b72}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;gap:18px;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));max-width:620px;margin-inline:auto}
+h1{font-size:26px;margin:0;line-height:1.15}p{margin:0}.mut{color:var(--mut);font-size:15px}
+#mic{align-self:center;width:190px;height:190px;border-radius:50%;border:0;background:var(--acc);color:#fff;font:800 21px/1.25 system-ui;cursor:pointer;margin:10px 0;touch-action:manipulation}
+#mic span{display:block;font-size:54px;line-height:1.1}
+#mic.on{background:#c4251c;animation:p 1.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(255,90,54,.55)}100%{box-shadow:0 0 0 34px rgba(255,90,54,0)}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:6px solid rgba(255,90,54,.5)}}
+textarea{width:100%;min-height:130px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:18px;resize:vertical}
+.b{width:100%;min-height:58px;border-radius:14px;border:0;font:800 18px system-ui;cursor:pointer;background:var(--ink);color:var(--bg)}.b:disabled{opacity:.35}.l{background:none;color:var(--mut);border:1.5px solid var(--line);min-height:46px;font-size:15px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+#st{min-height:26px;text-align:center;font-weight:700}
+#res{background:var(--card);border-radius:14px;padding:14px;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Vender por voz</h1>
+<p class="mut">Toca el botón y habla con calma. Puedes hacer pausas: no se corta hasta que lo toques otra vez.</p>
+<button id="mic"><span>🎤</span><b id="mt">Hablar</b></button>
+<div id="st" role="status"></div>
+<textarea id="tx" aria-label="Lo que dijiste" placeholder="Aquí aparece lo que dices"></textarea>
+<button class="b" id="ok" disabled>Listo</button>
+<button class="b l" id="bo" hidden>Borrar y empezar de nuevo</button>
+<div id="res" hidden></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var rec=null,oyendo=false,base='',sesion='',fallas=0,vivo=0,app='';
+/* El enlace de la app se guarda solo en este celular; no está escrito en la página */
+try{var m=/^#app=([\w-]{20,120})$/.exec(location.hash);if(m){localStorage.setItem('vozApp',m[1]);history.replaceState(null,'',location.pathname)}app=localStorage.getItem('vozApp')||(m&&m[1])||''}catch(e){}
+function junta(a,b){return (a+' '+b).replace(/\s+/g,' ').trim()}
+function pinta(){$('tx').value=junta(base,sesion);boton()}
+function boton(){var t=$('tx').value.trim();$('ok').disabled=!t||oyendo;$('bo').hidden=!t||oyendo;$('ok').textContent=app?'Listo, armar la venta':'Listo'}
+function estado(t,c){$('st').textContent=t;$('st').style.color=c||'var(--ink)'}
+function cara(){$('mic').classList.toggle('on',oyendo);$('mt').textContent=oyendo?'Toca al terminar':($('tx').value.trim()?'Seguir hablando':'Hablar')}
+function arranca(){
+  var r=new SR();r.lang='es-CO';r.continuous=true;r.interimResults=true;rec=r;sesion='';vivo=Date.now();
+  r.onstart=function(){if(oyendo)estado('Te escucho…','var(--ok)')};
+  r.onresult=function(e){if(rec!==r)return;var s='';for(var i=0;i<e.results.length;i++)s=junta(s,e.results[i][0].transcript);sesion=s;fallas=0;pinta()};
+  r.onerror=function(e){if(rec!==r)return;if(e.error==='not-allowed'||e.error==='service-not-allowed')corta('El celular no dio permiso para el micrófono ('+e.error+').',1);else if(e.error==='audio-capture')corta('No encontré el micrófono (audio-capture).',1);else if(e.error==='network')fallas++};
+  /* Safari cierra solo cada cierto tiempo: si no has tocado, se vuelve a abrir y sigue sumando */
+  r.onend=function(){if(rec!==r)return;base=junta(base,sesion);sesion='';pinta();if(!oyendo){rec=null;return}if(Date.now()-vivo<700)fallas++;if(fallas>=4)return corta('Se cortó la escucha. Lo que dijiste quedó guardado: toca para seguir.');setTimeout(function(){if(oyendo&&rec===r)try{arranca()}catch(x){corta('Se cortó la escucha. Lo que dijiste quedó guardado: toca para seguir.')}},150)};
+  r.start()}
+function corta(t,malo){oyendo=false;var r=rec;rec=null;base=junta(base,sesion);sesion='';if(r)try{r.abort()}catch(e){}pinta();cara();estado(t,malo?'var(--bad)':'');if(malo)informe(t)}
+function informe(t){$('res').hidden=false;$('res').textContent='Mándale captura de esto a Claude: '+t+' · voz del navegador: '+(SR?'sí':'no')+' · micrófono: '+((navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)?'sí':'no')+' · dentro de otra página: '+(window.top!==window?'sí':'no')+' · '+navigator.userAgent}
+$('mic').onclick=function(){
+  if(oyendo){oyendo=false;cara();estado('Terminando…');var r=rec;try{r&&r.stop()}catch(e){}setTimeout(function(){if(rec===r&&r){rec=null;base=junta(base,sesion);sesion='';try{r.abort()}catch(e){}}pinta();cara();estado($('tx').value.trim()?'Revisa el texto. Lo puedes corregir.':'No alcancé a oír nada. Intenta otra vez.')},1200);return}
+  if(!SR)return corta('Este navegador no tiene escucha de voz. Ábrela en Safari.',1);
+  if(rec){try{rec.abort()}catch(e){}rec=null}
+  base=$('tx').value.trim();sesion='';fallas=0;$('res').hidden=true;oyendo=true;cara();boton();estado('Abriendo el micrófono…');try{arranca()}catch(e){corta('No se pudo abrir el micrófono ('+(e&&e.name||'error')+').',1)}};
+$('tx').oninput=function(){if(!oyendo){base=$('tx').value;boton();cara()}};
+$('bo').onclick=function(){base='';sesion='';$('tx').value='';estado('');boton();cara()};
+$('ok').onclick=function(){var t=$('tx').value.replace(/\s+/g,' ').trim();if(!t)return;if(app){location.href='https://script.google.com/macros/s/'+app+'/exec#voz='+encodeURIComponent(t);return}estado('✓ ¡El micrófono sí funciona aquí!','var(--ok)')};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&oyendo)corta('Se pausó porque saliste de la página. Toca para seguir.')});
+boton();cara();
+})();
+</script>
+</body>
+</html>
