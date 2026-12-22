@@ -20,6 +20,15 @@
   window.__lkStock2 = 1;
   if (/^\/ciudad/i.test(location.pathname)) return; // la ciudad 3D no se toca
 
+  // Políticas y aviso de cookies
+  if (!window.__lkLegal && !window.__lkCargaLegal) {
+    window.__lkCargaLegal = 1;
+    var lg = document.createElement('script');
+    lg.src = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/legal.js?v=' + Math.floor(Date.now() / 3e5);
+    lg.async = true;
+    (document.head || document.documentElement).appendChild(lg);
+  }
+
   var ACTIVO = true; // true = visible para todos los clientes
 
   var q = location.search || '';
