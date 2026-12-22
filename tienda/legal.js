@@ -27,7 +27,7 @@
       '<li>Te la cambiamos o te devolvemos el dinero. <b>El envío lo pagamos nosotros.</b></li><li>Si descubres el defecto después, te cubre la garantía.</li></ul>' +
       '<h4>¿Cómo lo pido?</h4><p>Escríbenos a ' + CORREO + ' o por ' + WA + ' con tu nombre y el número de tu pedido.</p>'],
     ['garantia', 'Garantía',
-      '<p>Todas las prendas tienen <b>30 días calendario</b> de garantía por defectos de fábrica, desde el día en que las recibes, aunque ya las hayas usado.</p>' +
+      '<p>Todas las prendas tienen <b>30 días hábiles</b> de garantía por defectos de fábrica, desde el día en que las recibes, aunque ya las hayas usado.</p>' +
       '<h4>Qué cubre</h4><ul><li>Costuras que se abren solas.</li><li>Estampados que se despegan aunque la prenda se haya lavado bien.</li><li>Otras fallas de la tela o de la confección.</li></ul>' +
       '<h4>Qué no cubre</h4><ul><li>Desgaste normal por el uso.</li><li>Manchas, rotos o quemaduras.</li><li>Daños por no seguir las instrucciones de lavado de la etiqueta.</li></ul>' +
       '<p>Escríbenos a ' + CORREO + ' con fotos y el número de tu pedido. Si la garantía aplica, el envío lo pagamos nosotros.</p>'],
