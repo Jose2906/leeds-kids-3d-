@@ -366,6 +366,25 @@
     }
   }
 
+  // Precios de la tienda. Son los mismos del servicio de pagos (Cloudflare, leeds-pagos): se cambian en los dos.
+  // LISTA le dice al servicio con qué precios está mostrando la página.
+  var PRECIOS = '(' + function () {
+    if (window.__lkPrecios || typeof PRECIO === 'undefined' || typeof renderGrid !== 'function') return;
+    window.__lkPrecios = 2;
+    PRECIO.Conjuntos = 127900; PRECIO.Camisetas = 64900;
+    if (typeof PRECIO_ANTES !== 'undefined') for (var k in PRECIO_ANTES) delete PRECIO_ANTES[k]; // sin descuento
+    renderGrid();
+    try { renderCart(); } catch (e) {}
+    try { if (!document.getElementById('pm').hidden) renderPM(); } catch (e) {}
+  } + ')();';
+  function ponerPrecios(doc) {
+    var W = doc.defaultView;
+    if (!W || W === window || W.__lkPrecios || typeof W.openPay !== 'function') return;
+    var sc = doc.createElement('script');
+    sc.textContent = PRECIOS;
+    (doc.head || doc.documentElement).appendChild(sc);
+  }
+
   // Pone en la tienda los productos nuevos que vienen de la app (con unidades, nombre y foto).
   // Corre dentro de la tienda para usar su propia lista (P), sus fotos (IMG) y su forma de dibujar.
   var AGREGAR = '(' + function () {
@@ -481,22 +500,12 @@
     window.__lkPago = 1;
     var C = window.__lkCompra, f0 = window.fetch;
     // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
-    // El servicio de la firma solo conoce estos conjuntos. Los demás conjuntos cuestan lo mismo, así que la firma
-    // se pide con uno conocido; la prenda real va en la reserva y en el mensaje. Si el valor no es el del carrito, no se cobra.
-    var CONOCE = ' everyday human yankees lds brilliant staywild airjumping chasers minecraft anton nyclassic dbzkame amazingspider yup nyc ';
+    // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
     var firma = function (yo, args) {
-      var ini = args[1], cambio = false;
-      try {
-        var b = JSON.parse(ini.body), ref = byId('human');
-        b.items.forEach(function (l) {
-          var p = byId(l.id);
-          if (p && ref && CONOCE.indexOf(' ' + l.id + ' ') < 0 && p[2] === 'Conjuntos' && price(p) === price(ref)) { l.id = 'human'; cambio = true; }
-        });
-        if (cambio) ini = Object.assign({}, ini, { body: JSON.stringify(b) });
-      } catch (e) { cambio = false; ini = args[1]; }
-      var debe = Math.round((subtotal() + shipping()) * 100);
+      var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100);
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
-        if (!cambio || !r.ok) return r;
+        if (!r.ok) return r;
         return r.clone().json().then(function (d) {
           return d.amountInCents === debe ? r : new Response('{"error":"El valor no coincide"}', { status: 409, headers: { 'Content-Type': 'application/json' } });
         });
@@ -632,6 +641,7 @@
   function aplicarDoc(doc) {
     if (!doc || !doc.body) return;
     ponerEstilo(doc);
+    try { ponerPrecios(doc); } catch (e) {}
     try { instalarPago(doc); } catch (e) {}
     if (!S) {
       // Mientras carga: igual se quita la frase de "5 unidades"
