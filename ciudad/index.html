@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
 <title>Leeds Kids · Mini ciudad 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -178,6 +178,8 @@ body.touch .kd{display:none}body:not(.touch) .kt{display:none}
 .wp.off b{display:block}
 @media (max-width:600px){#hint{display:none}.wp span{max-width:110px;overflow:hidden;text-overflow:ellipsis}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Sin zoom de página: en iPad/iPhone la página se agrandaba y la palanca y la barra de arriba quedaban fuera de la pantalla */
+html,body{touch-action:pan-x pan-y}.sel,select,input,textarea{font-size:16px}
 </style>
 </head>
 <body>
@@ -208,6 +210,7 @@ body.touch .kd{display:none}body:not(.touch) .kt{display:none}
 <div id="prob" role="dialog" aria-modal="true" aria-label="Probador de Leeds Kids"></div>
 <div id="load">Construyendo la ciudad…</div><script>/* Si algo falla mientras se arma la ciudad, se muestra el motivo y un botón Reintentar */(function(){var t0=Date.now(),shown=0;function show(m){var l=document.getElementById("load");if(!l||shown||window.__lkStop||l.style.opacity==="0")return;shown=1;l.innerHTML='<div style="max-width:360px">No se pudo armar la ciudad.<br><small style="opacity:.7;font-size:13px">'+String(m||"error").replace(/[<>&]/g,"").slice(0,160)+'</small><br><small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">Si se repite, cierra el navegador del todo (Safari o Chrome) y ábrelo otra vez.</small><button onclick="location.reload()" style="margin-top:14px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){show(e&&e.reason&&(e.reason.message||e.reason))});setTimeout(function(){show("Tardó demasiado ("+Math.round((Date.now()-t0)/1000)+" s)")},45000)})();</script>
 
+<script>/* Si la página queda agrandada (zoom de Safari), vuelve sola a su tamaño normal */(function(){document.addEventListener('gesturestart',function(e){e.preventDefault()});document.addEventListener('gesturechange',function(e){e.preventDefault()});var vp=document.querySelector('meta[name=viewport]'),o=vp&&vp.getAttribute('content'),t=0,n=0;function fix(){var v=window.visualViewport;if(!vp||!v)return;if(v.scale<1.02){n=0;return}if(t||n>=6)return;t=1;n++;vp.setAttribute('content','width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover');setTimeout(function(){vp.setAttribute('content',o);t=0;window.scrollTo(0,0)},350)}if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix)}setInterval(fix,1500)})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -259,12 +262,18 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}cat
 /* ---------- motor ---------- */
 const cv=$('#cv');
 /* Celulares: misma calidad que la versión que funcionaba (sin suavizado y resolución 1.5). Si la página se cerró sola en el intento anterior (falta de memoria), se usa calidad baja en ese teléfono */
-let LQ=false;try{const bt=sessionStorage.getItem('lkCityBoot')==='1';if(bt)localStorage.setItem('lkCityLQ','1');LQ=bt||localStorage.getItem('lkCityLQ')==='1';sessionStorage.setItem('lkCityBoot','1');addEventListener('pagehide',()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}})}catch(_){}
+/* Qué equipo es, para que los avisos digan celular, iPad, tablet o computador */
+const EQUA=navigator.userAgent,EQN=PHONE?'celular':(/iPad/.test(EQUA)||(/Macintosh/.test(EQUA)&&navigator.maxTouchPoints>1))?'iPad':TOUCH?'tablet':'computador',EQEL=EQN==='tablet'?'la tablet':'el '+EQN,EQES=EQN==='tablet'?'Esta tablet':'Este '+EQN;
+/* Modo liviano: si la ciudad se cerró sola mientras cargaba (o hubo que reintentar), entra más liviana por 3 días.
+   Si la página se va al fondo (cambiar de app, una llamada) no cuenta como cierre: el sistema puede cerrarla allá sin que sea culpa de la ciudad. */
+let LQ=false;try{const bt=sessionStorage.getItem('lkCityBoot')==='1',now=Date.now();if(bt)localStorage.setItem('lkCityLQ',String(now));const q=+localStorage.getItem('lkCityLQ')||0;LQ=bt||sessionStorage.getItem('lkAuto')==='1'||(q>1&&now-q<2592e5);sessionStorage.setItem('lkCityBoot','1');addEventListener('pagehide',()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}});document.addEventListener('visibilitychange',()=>{try{if(document.hidden)sessionStorage.removeItem('lkCityBoot');else if(!window.__lkReady)sessionStorage.setItem('lkCityBoot','1')}catch(_){}})}catch(_){}
 const PRX=TOUCH?(LQ?1:1.5):1.5;
-/* Si el celular no deja abrir el 3D (o lo apaga por memoria), se explica qué hacer y se ofrece la tienda normal */
-function no3D(lost){window.__lkStop=1;try{localStorage.setItem('lkCityLQ','1')}catch(_){}let l=document.getElementById('load');if(!l){l=document.createElement('div');l.id='load';document.body.appendChild(l)}l.style.opacity=1;l.style.zIndex=99;l.innerHTML='<div style="max-width:360px;line-height:1.5">'+(lost?'El 3D se detuvo porque el celular necesitó memoria.':'Este celular no dejó abrir el 3D en este momento.')+'<small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">Cierra el navegador del todo (Safari o Chrome: desliza la app hacia arriba en el selector de apps), ábrelo otra vez y vuelve a entrar. Si sigue igual, reinicia el celular.</small><button onclick="location.reload()" style="margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}
-const R=(()=>{try{return new THREE.WebGLRenderer({canvas:cv,antialias:!TOUCH,powerPreference:'high-performance'})}catch(e){no3D(0);throw e}})();
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();no3D(1)},false);
+/* Si el equipo no deja abrir el 3D (o lo apaga por memoria): primero se reintenta solo una vez en modo liviano;
+   si vuelve a pasar, se explica qué hacer y se ofrece la tienda normal */
+function no3D(lost){if(window.__lkStop)return;window.__lkStop=1;let auto=0;try{localStorage.setItem('lkCityLQ',String(Date.now()));if(sessionStorage.getItem('lkAuto')!=='1'){sessionStorage.setItem('lkAuto','1');auto=1}}catch(_){}let l=document.getElementById('load');if(!l){l=document.createElement('div');l.id='load';document.body.appendChild(l)}l.style.opacity=1;l.style.zIndex=99;if(auto){l.innerHTML='<div style="max-width:360px;line-height:1.5">Ajustando la ciudad para '+(EQN==='tablet'?'esta tablet':'este '+EQN)+'…</div>';setTimeout(()=>location.reload(),900);return}l.innerHTML='<div style="max-width:360px;line-height:1.5">'+(lost?'El 3D se detuvo porque '+EQEL+' necesitó memoria.':EQES+' no dejó abrir el 3D en este momento.')+'<small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">'+(TOUCH?'Cierra las otras pestañas y apps, cierra el navegador del todo (desliza la app hacia arriba en el selector de apps), ábrelo otra vez y vuelve a entrar. Si sigue igual, reinicia '+EQEL+'.':'Cierra las otras pestañas, cierra el navegador del todo, ábrelo otra vez y vuelve a entrar. Si sigue igual, actualiza el navegador (Chrome, Safari o Edge).')+'</small><button onclick="location.reload()" style="margin-top:16px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}
+const R=(()=>{const O=[{antialias:!TOUCH,powerPreference:'high-performance'},{antialias:false},{antialias:false,powerPreference:'low-power',precision:'mediump'}];for(const o of O){try{return new THREE.WebGLRenderer(Object.assign({canvas:cv},o))}catch(e){}}no3D(0);throw new Error('sin WebGL')})();
+/* Si el sistema apaga el 3D un momento, se espera a que vuelva; si no vuelve, se reintenta en modo liviano */
+let ctxT=0;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(ctxT);ctxT=setTimeout(()=>no3D(1),2500)},false);cv.addEventListener('webglcontextrestored',()=>clearTimeout(ctxT),false);
 R.setPixelRatio(Math.min(devicePixelRatio,PRX));R.shadowMap.enabled=!LQ;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const S=new THREE.Scene();S.fog=new THREE.Fog(0xc9d6e2,70,260);S.background=new THREE.Color(0xc9d6e2);
 const cam=new THREE.PerspectiveCamera(58,1,.3,900);
@@ -928,9 +937,23 @@ function openProb(p){if(!p)return;if(!PIA_FRENTE.includes(p.id)){openProd(p);ret
  ph.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){probStep(dx<0?1:-1);st.dataset.sw=1;setTimeout(()=>delete st.dataset.sw,350)}},{passive:true});
  st.addEventListener('click',e=>{if(st.dataset.sw)e.stopImmediatePropagation()},true);
  probShow(p);setTimeout(()=>{try{$('#pbx').focus({preventScroll:true})}catch(_){}},60)}
-function closeProb(){$('#prob').classList.remove('on');modal=false;document.body.classList.remove('modal');PB=null;cv.focus({preventScroll:true})}
+/* ---------- Probador 360° ----------
+   En los conjuntos que ya tienen avatar 360 (probador360/p360.js) la foto se cambia por el muñeco en 3D
+   que se gira con el dedo; los demás siguen con fotos. Si el equipo no puede (sin WebGL2, o ya se cerró
+   por memoria y está en modo liviano) quedan las fotos. Con ?p360=0 se apaga en ese navegador (?p360=1 lo vuelve a prender). */
+const P360=(()=>{try{const q=location.search;if(/[?&]p360=0\b/.test(q))localStorage.setItem('lkP360','0');else if(/[?&]p360=1\b/.test(q))localStorage.removeItem('lkP360');return localStorage.getItem('lkP360')!=='0'&&!LQ}catch(_){return !LQ}})();
+let P3L=null;
+function P3load(){if(P3L)return P3L;window.LK360_LITE=PHONE;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@9e3952e32ecc855f24b5edb05398f071b07d5bde/probador360/p360.js';s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
+function P3face(v){if(!PB)return;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v))}
+function P3show(p){if(!P360)return;if(!window.LK360){P3load().then(()=>{if(PB&&PB.p===p)P3show(p)}).catch(()=>{});return}
+ const st=$('#pst');if(!st||!LK360.has(p.id)){LK360.off();return}
+ LK360.show(st,p.id,{onFace:v=>{if(PB&&PB.p===p)P3face(v)},onReady:()=>{const h=$('#pbd .hint');if(h&&PB&&PB.p===p)h.textContent='Arrastra el muñeco para girarlo 360°. Usa las flechas o las miniaturas para ver otro conjunto.'}})}
+function P3view(v){if(!window.LK360||!LK360.busy||!PB)return false;P3face(v);return LK360.view(v)}
+function P3off(){if(window.LK360)LK360.off()}
+function P3busy(){return !!(window.LK360&&LK360.busy)}
+function closeProb(){P3off();$('#prob').classList.remove('on');modal=false;document.body.classList.remove('modal');PB=null;cv.focus({preventScroll:true})}
 function probStep(d){if(!PB)return;const L=PIA_LIST(),i=L.indexOf(PB.p);probShow(L[(i+d+L.length)%L.length])}
-function probView(v){if(!PB||v===PB.v)return;if(v&&!PIA_ESPALDA.includes(PB.p.id)){toast('Este conjunto aún no tiene vista de espalda');return}
+function probView(v){if(P3view(v))return;if(!PB||v===PB.v)return;if(v&&!PIA_ESPALDA.includes(PB.p.id)){toast('Este conjunto aún no tiene vista de espalda');return}
  const st=$('#pst'),im=$('#pbi'),p=PB.p;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v));
  st.classList.add('turn');setTimeout(()=>{if(!PB||PB.p!==p)return;im.src=piaSrc(p.id,v);im.alt=p.nombre+(v?' puesto en el muñeco, de espaldas':' puesto en el muñeco, de frente');st.classList.remove('turn')},200)}
 function probShow(p){if(!p)return;const first=!PB;PB={p,v:0,sel:null};const im=$('#pbi'),L=PIA_LIST(),i=L.indexOf(p);
@@ -945,7 +968,7 @@ function probShow(p){if(!p)return;const first=!PB;PB={p,v:0,sel:null};const im=$
  <div class="hint">${back?'Toca el muñeco para verlo de frente o de espaldas.':'Vista de espalda próximamente.'} Desliza o usa las flechas para ver otro conjunto.</div>
  <div class="lbl">Elige una talla</div><div class="chips" id="pbz">${p.tallas.map(s=>`<button data-s="${s}" aria-pressed="false">${s}</button>`).join('')}</div>
  <div id="pba"></div>`;
- probActs();
+ probActs();P3show(p);
  $('#pbz').onclick=e=>{const b=e.target.closest('button');if(!b||!PB)return;PB.sel=b.dataset.s;[...$('#pbz').children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});probActs()}}
 function probActs(){const a=$('#pba'),p=PB.p,sel=PB.sel;
  a.innerHTML=`<div class="row"><button class="bt p" id="pbAdd">${sel?'Agregar al carrito · Talla '+sel:'Elige una talla'}</button><button class="bt" id="pbDet">Ver fotos del producto</button></div>`;
@@ -1053,14 +1076,14 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  const sx=Math.round(PL.p.x/2)*2,sz=Math.round(PL.p.z/2)*2;sun.target.position.set(sx,0,sz);sun.position.set(sx+SUNV.x,SUNV.y,sz+SUNV.z);
  if(QN===2)R.shadowMap.needsUpdate=(fr&1)===0;R.render(S,cam);updSignals(tm);if(fr++%3===0)drawMap();
  const rd=(now-(frame.prev||now))/1000;frame.prev=now;if(rd>0&&rd<.25){ft+=rd;fn++}if(fn>=60){const a=ft/fn;ft=fn=0;if(qEsp>0)qEsp--;else if(a>1/48){if(pr>prMin){pr=Math.max(prMin,pr-.25);R.setPixelRatio(pr);size()}else if(QN<3)setQ(QN+1);qEsp=2;guardaQ()}else if(a<1/57){if(pr<prMax){pr=Math.min(prMax,pr+.25);R.setPixelRatio(pr);size();qEsp=2;guardaQ()}else if(QN>0&&a<1/59){setQ(QN-1);qEsp=3;guardaQ()}}}}
-let running=true;function loop(now){if(running)requestAnimationFrame(loop);frame(now)}
+let running=true;function loop(now){if(running)requestAnimationFrame(loop);if(!P3busy())frame(now)}
 
 /* ---------- arranque ---------- */
 async function start(){try{await Promise.race([document.fonts.load('600 40px Outfit'),new Promise(r=>setTimeout(r,1500))])}catch(_){}
  city();ENV.d=buildEnv(1);ENV.n=buildEnv(0);makeSignals();drawMapBg();size();
  {const sp=SHOPS.find(s=>s.id==='sport')||SHOPS[0],[bx,bz]=AT(sp.a+.35,RR(sp.a+.35)-ROADW/2-2.5);BALL.p.set(bx,1,bz)}
  hero.position.copy(PL.p);hero.rotation.y=PL.face;dayK=-1;$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),600);
- const go=$('#go'),gc=$('#goCat');go.disabled=gc.disabled=false;try{sessionStorage.removeItem('lkFallos')}catch(_){}setTimeout(()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}},20000);go.textContent='Entrar a la ciudad';go.focus();
+ const go=$('#go'),gc=$('#goCat');go.disabled=gc.disabled=false;try{sessionStorage.removeItem('lkFallos');sessionStorage.removeItem('lkAuto')}catch(_){}setTimeout(()=>{window.__lkReady=1;try{sessionStorage.removeItem('lkCityBoot')}catch(_){}},20000);go.textContent='Entrar a la ciudad';go.focus();
  const enter=()=>{$('#intro').remove();playing=true;yaw=0;pitch=.3;CT.set(PL.p.x,PL.p.y+1.35,PL.p.z);cv.focus();toast(TOUCH?'Usa la palanca para caminar':'Haz clic en la ciudad para girar la cámara')};
  go.onclick=enter;gc.onclick=()=>{enter();openDir('cat')};
  requestAnimationFrame(loop)}
