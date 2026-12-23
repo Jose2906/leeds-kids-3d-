@@ -64,16 +64,18 @@ const HTML=`<div id="lkr-pic"><img alt=""><canvas id="lkr-gl"></canvas></div><di
 
 /* si el servidor de archivos rechaza una descarga, se reintenta en su servidor gemelo */
 const ALT=/\/\/cdn\.jsdelivr\.net\//.test(BASE)?BASE.replace('//cdn.','//fastly.'):/\/\/fastly\.jsdelivr\.net\//.test(BASE)?BASE.replace('//fastly.','//cdn.'):BASE;
+/* y si tampoco, directo de GitHub (sirve imágenes y datos, no programas) */
+const RAW=(m=>m?'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]:BASE)(BASE.match(/jsdelivr\.net\/gh\/([^@]+)@([^/]+)\/(.*)$/));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* miniaturas: una sola imagen (mini.webp) con todas, en 8 columnas y en el orden de IDS */
-const mini=id=>{const i=IDS.indexOf(id);return `background-image:url(${BASE}mini.webp),url(${ALT}mini.webp);background-size:464px 420px;background-position:-${i%8*58}px -${Math.floor(i/8)*70}px`};
+const mini=id=>{const i=IDS.indexOf(id);return `background-image:var(--lkr-mini);background-size:464px 420px;background-position:-${i%8*58}px -${Math.floor(i/8)*70}px`};
 let root=null,cv,gl=null,O=null,items=[],cur=-1,talla=null,open=false,ready=false,failed=false;
 let pic={x:0,y:0,w:0,h:0},dirty=true,ang=0,mesh,shape,kits=new Map(),kA=null,kB=null,mixK=1,feet=[-.17,.05,.17,.05];
 
 function build(){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
  root=document.createElement('div');root.id='lkr';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Probador 360° de Leeds Kids');root.innerHTML=HTML;document.body.appendChild(root);
- {const im=$('#lkr-pic img');im.onerror=()=>{im.onerror=null;im.src=ALT+'room.jpg'};im.src=BASE+'room.jpg'}cv=$('#lkr-gl');
+ trae('room.jpg',u=>loadImg(u,1)).then(i=>{$('#lkr-pic img').src=i.src}).catch(()=>{});trae('mini.webp',u=>loadImg(u,1)).then(i=>root.style.setProperty('--lkr-mini',`url("${i.src}")`)).catch(()=>{});cv=$('#lkr-gl');
  $('#lkr-x').onclick=()=>close();
  $('#lkr-strip').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
  $('#lkr-sz').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)size(b.dataset.s)};
@@ -141,8 +143,8 @@ function initGL(){pM=prog(VS,FS);pF=prog(FV,FF);pQ=prog(QV,QF);
  quad=gl.createVertexArray();gl.bindVertexArray(quad);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  fbT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fbT);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  fbD=gl.createRenderbuffer();fboSize();fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fbT,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,fbD);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-const loadImg=u=>new Promise((ok,no)=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(Error('No cargó '+u));i.src=u});
-async function trae(f,g){let e;for(const[b,ms]of[[BASE,0],[ALT,700],[BASE,1800]]){if(ms)await wait(ms);try{return await g(b+f)}catch(x){e=x}}throw e}
+const loadImg=(u,libre)=>new Promise((ok,no)=>{const i=new Image;if(!libre)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(Error('No cargó '+u));i.src=u});
+async function trae(f,g){let e;for(const[b,ms]of[[BASE,0],[RAW,500],[ALT,900],[BASE,1800]]){if(ms)await wait(ms);try{return await g(b+f)}catch(x){e=x}}throw e}
 const traeJ=f=>trae(f,u=>fetch(u).then(r=>{if(!r.ok)throw Error('No cargó '+u);return r.json()}));
 async function texOf(f){const i=await trae(f,loadImg),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
 const b64=s=>{s=atob(s);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
