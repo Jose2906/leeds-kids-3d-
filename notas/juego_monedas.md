@@ -1,0 +1,32 @@
+# Juego de las 5 monedas (Ciudad Leeds)
+
+## Cómo funciona para el cliente
+1. Entra a la ciudad (leedskids.com.co/ciudad) y busca 5 monedas doradas. Se ven en el mapa y con un rayo de luz.
+2. Al juntar las 5 escribe su WhatsApp y recibe una **cajita sorpresa** (cerrada).
+3. Elige sus prendas y pasa al carrito de la tienda.
+4. En el carrito escribe su cédula y **abre la cajita**: ahí ve su descuento, ya aplicado a toda la compra.
+5. Paga en línea antes de que se acabe el tiempo.
+
+## Reglas
+- Premios: 50 % (5 personas en total), 20 % (15 personas), 15 % (40 personas), 10 % (todas las demás).
+- Probabilidad en la primera jugada mientras haya cupo: 50 % → 2 de cada 100; 20 % → 8 de cada 100; 15 % → 20 de cada 100.
+- Máximo 2 jugadas por persona (por WhatsApp, por celular y por cédula). La segunda siempre es 10 %.
+- El descuento es sobre las prendas (no sobre el envío). El envío gratis se mira sobre el valor ya con descuento.
+- Dura 20 minutos el de 50 % y 30 minutos los demás, contados desde que se abre la cajita.
+- Solo vale pagando en línea. Una cajita sirve para una compra.
+- Si un premio de 50 %, 20 % o 15 % vence sin que la persona haya intentado pagar, el cupo vuelve a quedar libre.
+
+## Dónde está cada parte
+- **Ciudad**: `herramientas/ciudad_bonita/monedas.js` (se arma con `parche.py`).
+- **Tienda**: `tienda/stock_core.js`, bloque "Regalo de la Ciudad Leeds".
+- **Servicio de pagos** (Cloudflare, worker `leeds-pagos`): sortea, cuenta cupos y cobra con descuento.
+  Rutas `/juego/estado`, `/juego/caja`, `/juego/abrir`, `/juego/ver`, `/juego/pago`.
+  Los cupos y probabilidades están arriba en el código del worker (`PREMIOS`). El código no está en este repositorio; se baja de Cloudflare.
+- **Datos** (Cloudflare D1, base `leeds-juego`): tabla `cajas` (una fila por cajita: WhatsApp, premio, si se usó) y `refs` (pagos hechos con regalo).
+- **App**: no cambia. La venta entra con el precio ya rebajado de cada prenda.
+
+## Cosas útiles
+- **Pausar el juego**: en la base `leeds-juego`, `UPDATE conf SET v='0' WHERE k='activo'` (con `'1'` se vuelve a prender). Las monedas dejan de aparecer.
+- **Ver ganadores**: `SELECT tel, pct, usada, datetime(abierta/1000,'unixepoch','-5 hours') FROM cajas WHERE pct IS NOT NULL ORDER BY abierta DESC`.
+- **Empezar una campaña nueva** (todos pueden volver a jugar y los cupos vuelven a cero): vaciar las tablas `cajas` y `refs`.
+- Las monedas del primer juego y las del segundo están en sitios distintos (`SETS` en `monedas.js`).

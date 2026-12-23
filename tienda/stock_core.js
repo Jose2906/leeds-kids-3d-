@@ -515,12 +515,167 @@
     if (window.__lkPago || typeof openPay !== 'function' || typeof FIRMA_URL === 'undefined' || !window.__lkCompra) return;
     window.__lkPago = 1;
     var C = window.__lkCompra, f0 = window.fetch;
+
+    // ---------- Regalo de la Ciudad Leeds (cajita sorpresa del juego de las 5 monedas) ----------
+    // La cajita llega desde la ciudad (misma página, localStorage). Aquí se abre con la cédula y el servicio
+    // de pagos sortea el premio; mientras está vigente, la tienda muestra y cobra con ese descuento.
+    var R = (function () {
+      var JU = String(FIRMA_URL).replace(/\/+$/, '') + '/juego/', K = 'lk-caja', g = null, base = null, aviso = '';
+      var lee = function () { try { var o = JSON.parse(localStorage.getItem(K) || 'null'); return o && /^[a-f0-9]{32}$/.test(o.tok || '') ? o : null; } catch (e) { return null; } };
+      var guarda = function () { try { if (g) localStorage.setItem(K, JSON.stringify(g)); else localStorage.removeItem(K); } catch (e) {} };
+      var api = function (ruta, obj) {
+        return f0.call(window, JU + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) })
+          .then(function (r) { return r.json().then(function (d) { d.__st = r.status; return d; }); });
+      };
+      var ya = function () { return Date.now() + ((g && g.dif) || 0); };
+      var vivo = function () { return g && g.pct && !g.usada && g.vence > ya() ? g : null; };
+      var reloj = function () { var s = Math.max(0, Math.round((g.vence - ya()) / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+      var pintarTodo = function () {
+        try { renderGrid(); } catch (e) {}
+        try { renderCart(); } catch (e) {}
+        try { if (!document.getElementById('pm').hidden) renderPM(); } catch (e) {}
+      };
+      // Pone (o quita) el descuento en los precios de la tienda. El precio normal queda tachado al lado.
+      var precios = function () {
+        var v = vivo(), pct = v ? v.pct : 0, cambio = false;
+        if (!base) { if (!pct || !window.__lkPrecios) return; base = {}; for (var k in PRECIO) base[k] = PRECIO[k]; }
+        for (var c in base) {
+          var nuevo = Math.round(base[c] * (100 - pct) / 100);
+          if (PRECIO[c] !== nuevo) { PRECIO[c] = nuevo; cambio = true; }
+          if (pct) PRECIO_ANTES[c] = base[c]; else delete PRECIO_ANTES[c];
+        }
+        if (cambio) pintarTodo();
+      };
+      var ahorro = function () {
+        if (!base || !vivo()) return 0;
+        return state.cart.reduce(function (t, l) { var p = byId(l.id); return p ? t + (base[p[2]] - PRECIO[p[2]]) * l.qty : t; }, 0);
+      };
+      var estilo = function () {
+        if (document.getElementById('lkRegaloCss')) return;
+        var st = document.createElement('style'); st.id = 'lkRegaloCss';
+        st.textContent = '#lkRegalo{background:#fff7dc;border:1.5px solid #e8b100;border-radius:14px;padding:14px;margin:0 0 14px;display:grid;gap:8px;font-size:.9rem;color:#141414}' +
+          '#lkRegalo b.t{font-size:1.02rem}#lkRegalo.on{background:#e9f8ee;border-color:#1f7a3a}#lkRegalo input{font:inherit;font-size:1rem;padding:11px 12px;border:1px solid #c9c2ad;border-radius:10px;background:#fff;color:#141414;width:100%;box-sizing:border-box}' +
+          '#lkRegalo label{display:grid;gap:4px;font-weight:700;font-size:.84rem}#lkRegalo label small{font-weight:400}#lkRegalo .btn{background:#141414;color:#fff;justify-content:center;cursor:pointer}#lkRegalo .btn:disabled{opacity:.6}' +
+          '#lkRegalo .rj{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.05rem}#lkAhorro{color:#1f7a3a;font-weight:700}' +
+          '#lkRegaloChip{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:70;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;font-size:.9rem;background:#ffd34d;color:#141414;box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer}#lkRegaloChip[hidden]{display:none}#lkRegaloChip.on{background:#1f7a3a;color:#fff}' +
+          '#lkRegaloShow{position:fixed;inset:0;z-index:200;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:20px}' +
+          '#lkRegaloShow .caja{background:#fff;color:#141414;border-radius:22px;padding:28px 22px;text-align:center;width:min(380px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}' +
+          '#lkRegaloShow .ico{font-size:4.4rem;line-height:1;display:inline-block;animation:lkTiembla .5s ease-in-out 3}' +
+          '#lkRegaloShow .pct{font-size:4.6rem;font-weight:900;line-height:1;color:#c8102e;font-family:var(--display,inherit);animation:lkSale .45s cubic-bezier(.2,1.5,.4,1)}' +
+          '#lkRegaloShow h3{margin:10px 0 6px;font-size:1.3rem}#lkRegaloShow p{margin:6px 0;color:#333}#lkRegaloShow .btn{margin-top:14px;width:100%;justify-content:center;background:#141414;color:#fff;cursor:pointer}' +
+          '@keyframes lkTiembla{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-12deg) scale(1.08)}75%{transform:rotate(12deg) scale(1.08)}}@keyframes lkSale{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}';
+        document.head.appendChild(st);
+      };
+      // Animación de abrir la cajita y mostrar el premio
+      var mostrar = function () {
+        var v = vivo(); if (!v) return;
+        var o = document.createElement('div'); o.id = 'lkRegaloShow'; o.setAttribute('role', 'dialog');
+        o.innerHTML = '<div class="caja"><div class="ico">🎁</div><h3>Abriendo tu cajita…</h3></div>';
+        document.body.appendChild(o);
+        setTimeout(function () {
+          var min = Math.round((v.vence - ya()) / 60000);
+          o.querySelector('.caja').innerHTML = '<div class="pct">' + v.pct + '%</div><h3>¡Ganaste ' + v.pct + '% de descuento!</h3>' +
+            '<p>Ya está aplicado a <b>toda tu compra</b>.</p><p>⏳ Tienes <b>' + min + ' minutos</b> para pagar en línea. Después se pierde.</p>' +
+            '<button type="button" class="btn" id="lkRegaloOk">Usar mi regalo</button>';
+          o.querySelector('#lkRegaloOk').onclick = function () { o.remove(); try { openCart(); } catch (e) {} };
+        }, 1700);
+      };
+      var abrir = function (btn) {
+        var i = document.getElementById('lkRegaloDoc'), doc = String(i ? i.value : '').replace(/\D/g, '');
+        if (!/^\d{6,10}$/.test(doc)) { toast('Escribe tu número de cédula, sin puntos.'); if (i) { i.style.borderColor = '#c0392b'; i.focus(); } return; }
+        if (!state.cart.length) { toast('Primero agrega tus prendas al carrito.'); return; }
+        btn.disabled = true; btn.textContent = 'Abriendo…';
+        api('abrir', { tok: g.tok, doc: doc }).then(function (d) {
+          if (d.error) { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast(d.error); if (d.__st === 404) { g = null; guarda(); pinta(); chip(); } return; }
+          g.pct = d.pct; g.vence = d.vence; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; guarda();
+          try { localStorage.setItem('lkDoc', doc); var fd = document.getElementById('f-doc'); if (fd) fd.value = doc; } catch (e) {}
+          if (d.vencida || d.usada) { toast(d.usada ? 'Este regalo ya se usó.' : 'Este regalo ya venció.'); g = null; guarda(); pintarTodo(); chip(); return; }
+          precios(); pinta(); chip(); mostrar();
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast('No pudimos abrir tu regalo. Revisa tu conexión e intenta otra vez.'); });
+      };
+      // Aviso dentro del carrito
+      var pinta = function () {
+        var body = document.getElementById('cartBody'), foot = document.getElementById('cartFoot'); if (!body) return;
+        var old = document.getElementById('lkRegalo'); if (old) old.remove();
+        var oa = document.getElementById('lkAhorro'); if (oa) oa.remove();
+        if (!g || g.usada || body.querySelector('.paid-ok')) return;
+        estilo();
+        var v = vivo(), h;
+        if (v) h = '<b class="t">🎉 Tu regalo: ' + v.pct + '% de descuento en toda tu compra</b><span>Paga en línea antes de <span class="rj" id="lkRegaloT">' + reloj() + '</span> para no perderlo.</span>';
+        else if (g.pct) return;
+        else if (!state.cart.length) h = '<b class="t">🎁 Tienes una cajita sorpresa</b><span>Agrega tus prendas al carrito y ábrela aquí para descubrir tu descuento.</span>';
+        else {
+          var dg = ''; try { dg = localStorage.getItem('lkDoc') || ''; } catch (e) {}
+          h = '<b class="t">🎁 Tienes una cajita sorpresa de la Ciudad Leeds</b><span>Adentro hay un descuento de <b>10% a 50%</b> para toda tu compra. Ábrela cuando tu pedido ya esté listo: desde que la abres tienes pocos minutos para pagar.</span>' +
+            '<label>Tu cédula <small>(el regalo queda a tu nombre)</small><input id="lkRegaloDoc" inputmode="numeric" autocomplete="off" placeholder="Ej: 1144000000" value="' + esc(dg) + '"></label>' +
+            '<button type="button" class="btn" id="lkRegaloAbrir">Abrir mi regalo</button>';
+        }
+        body.insertAdjacentHTML('afterbegin', '<div id="lkRegalo"' + (v ? ' class="on"' : '') + '>' + h + '</div>');
+        var b = document.getElementById('lkRegaloAbrir'); if (b) b.onclick = function () { abrir(b); };
+        if (v && foot) {
+          var tot = foot.querySelector('.sum.total'), a = ahorro();
+          if (tot && a > 0) tot.insertAdjacentHTML('beforebegin', '<div class="sum" id="lkAhorro"><span>🎁 Ahorras con tu regalo (' + v.pct + '%)</span><span>−' + fmt(a) + '</span></div>');
+          // El regalo solo vale pagando en línea: se esconden los botones de pedir por WhatsApp
+          ['cartWA', 'sendWA'].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = 'none'; });
+        }
+      };
+      // Botón flotante que recuerda el regalo
+      var chip = function () {
+        var c = document.getElementById('lkRegaloChip'), v = vivo(), hay = g && !g.usada && (v || !g.pct);
+        if (!hay) { if (c) c.hidden = true; return; }
+        estilo();
+        if (!c) { c = document.createElement('button'); c.type = 'button'; c.id = 'lkRegaloChip'; document.body.appendChild(c); c.onclick = function () { try { openCart(); } catch (e) {} }; }
+        c.hidden = false; c.className = v ? 'on' : '';
+        var t = v ? '🎁 ' + v.pct + '% · ' + reloj() : '🎁 Abre tu cajita sorpresa'; if (c.textContent !== t) c.textContent = t;
+      };
+      var cada = function () {
+        if (!g) return;
+        if (g.pct && !g.usada && g.vence <= ya()) { // se acabó el tiempo
+          g = null; guarda(); precios(); pintarTodo(); chip();
+          toast('Tu regalo venció. Los precios volvieron a lo normal.'); return;
+        }
+        var t = document.getElementById('lkRegaloT'); if (t && vivo()) t.textContent = reloj();
+        chip();
+      };
+      return {
+        tok: function () { var v = vivo(); return v ? v.tok : ''; },
+        pinta: pinta,
+        // El servicio de pagos no aceptó el regalo
+        rechazo: function (d) {
+          aviso = (d && d.error) || '';
+          if (d && (d.cupon === 'vencido' || d.cupon === 'usado' || d.cupon === 'malo')) { g = null; guarda(); precios(); pintarTodo(); chip(); aviso += ' El carrito volvió al precio normal.'; }
+        },
+        aviso: function () { var a = aviso; aviso = ''; return a; },
+        // Se le cuenta al servicio de pagos cómo terminó el pago; si fue aprobado, el regalo queda gastado
+        pago: function (t) {
+          api('pago', { tx: String(t.id) }).catch(function () {});
+          if (t.status === 'APPROVED' && g) { g = null; guarda(); precios(); chip(); }
+        },
+        inicio: function (TOP) {
+          try {
+            var q = new URLSearchParams(TOP.location.search).get('lk_caja'), o = lee();
+            if (q && /^[a-f0-9]{32}$/.test(q) && (!o || o.tok !== q)) localStorage.setItem(K, JSON.stringify({ tok: q }));
+          } catch (e) {}
+          g = lee(); if (!g) return;
+          precios(); chip(); try { pinta(); } catch (e) {}
+          setInterval(cada, 1000);
+          api('ver', { tok: g.tok }).then(function (d) {
+            if (!g) return;
+            if (d.__st === 404 || d.__st === 400 || d.usada || d.vencida) g = null;
+            else if (!d.error) { g.pct = d.pct || 0; g.vence = d.vence || 0; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; }
+            guarda(); precios(); chip(); try { pinta(); } catch (e) {}
+          }).catch(function () {});
+        }
+      };
+    })();
     // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
     // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
     var firma = function (yo, args) {
-      var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100);
-      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
+      var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100), cupon = R.tok();
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) b.cupon = cupon; ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
+        // El regalo ya no sirve (venció, se usó): se avisa y el carrito vuelve al precio normal
+        if (!r.ok && cupon) return r.clone().json().then(function (d) { if (d && d.cupon) R.rechazo(d); return r; }, function () { return r; });
         if (!r.ok) return r;
         return r.clone().json().then(function (d) {
           return d.amountInCents === debe ? r : new Response('{"error":"El valor no coincide"}', { status: 409, headers: { 'Content-Type': 'application/json' } });
@@ -553,7 +708,7 @@
       i.addEventListener('input', function () { try { localStorage.setItem('lkCorreo', i.value.trim().toLowerCase()); } catch (e) {} i.style.borderColor = ''; });
     };
     var rc0 = renderCart;
-    renderCart = function () { var r = rc0.apply(this, arguments); try { ponCorreo(); } catch (e) {} return r; };
+    renderCart = function () { var r = rc0.apply(this, arguments); try { ponCorreo(); } catch (e) {} try { R.pinta(); } catch (e) {} return r; };
     try { ponCorreo(); } catch (e) {}
     var op = openPay;
     openPay = function (total) {
@@ -576,6 +731,7 @@
     var pr0 = payResult;
     payResult = function (t, d) {
       try { if (t && t.id && d && d.reference) C.tx(d.reference, t.id); } catch (e) {}
+      try { if (t && t.id) R.pago(t); } catch (e) {}
       var res = pr0.apply(this, arguments);
       // El seguimiento va por correo (no por WhatsApp): la app le escribe al cliente y le manda la guía
       try {
@@ -594,7 +750,7 @@
       return res;
     };
     // Ya no se abre el link donde el cliente escribe el valor a mano
-    openPayLink = function () { toast('No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
+    openPayLink = function () { toast(R.aviso() || 'No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
     // El pago se abre en la página completa (no dentro de la tienda): así PSE y Bancolombia,
     // que llevan al banco, no quedan en blanco. Wompi devuelve al cliente con ?id=<transacción>.
     var TOP = window; try { if (window.top.location.href) TOP = window.top; } catch (e) {}
@@ -643,6 +799,7 @@
           }
         }).catch(function () {});
     })();
+    try { R.inicio(TOP); } catch (e) {}
   } + ')();';
 
   function instalarPago(doc) {
