@@ -13,4 +13,5 @@ que se ve en `probador_real/`. No usan ningún servicio de pago: solo las fotos 
 Las rutas de trabajo están al principio de cada archivo (`R=...`): hay que apuntarlas a la
 carpeta donde estén las fotos descargadas (`ID_f.img`, `ID_b.img`).
 Para una prenda nueva: `python3 pintar.py ID`, copiar el resultado a `probador_real/piel/ID.webp`,
-crear su miniatura en `probador_real/mini/ID.webp` y agregar el ID a la lista `IDS` de `probador_real/pr.js`.
+agregar el ID al final de la lista `IDS` de `probador_real/pr.js` y rehacer `probador_real/mini.webp`
+(una sola imagen con las miniaturas de 140×168 de todas las prendas, 8 por fila, en el mismo orden de `IDS`).

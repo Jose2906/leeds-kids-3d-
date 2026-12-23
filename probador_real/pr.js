@@ -38,9 +38,8 @@ const CSS=`
 #lkr-bot>*{pointer-events:auto;width:100%;max-width:560px}
 #lkr-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 #lkr-strip::-webkit-scrollbar{display:none}
-#lkr-strip button{flex:0 0 58px;height:70px;border-radius:14px;background:rgba(255,255,255,.92)!important;overflow:hidden;opacity:.72;transition:opacity .2s,transform .2s,box-shadow .2s}
+#lkr-strip button{flex:0 0 58px;height:70px;border-radius:14px;background-color:#ece9f1!important;background-repeat:no-repeat!important;overflow:hidden;opacity:.72;transition:opacity .2s,transform .2s,box-shadow .2s}
 #lkr-strip button.on{opacity:1;box-shadow:0 0 0 2.5px #fff,0 0 0 5px #b78cff;transform:translateY(-2px)}
-#lkr-strip img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #lkr-card{border-radius:22px;padding:14px 16px 14px;background:linear-gradient(140deg,rgba(255,255,255,.2),rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),0 14px 34px -14px rgba(10,4,30,.8);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 #lkr-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #lkr-nm{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -63,13 +62,18 @@ const HTML=`<div id="lkr-pic"><img alt=""><canvas id="lkr-gl"></canvas></div><di
 <div id="lkr-card"><div id="lkr-hd"><div id="lkr-nm" aria-live="polite"></div><div id="lkr-pr"></div></div><div id="lkr-sz" role="group" aria-label="Talla"></div><button id="lkr-add" class="off">Elige una talla</button></div></div>
 <div id="lkr-toast" role="status"></div>`;
 
+/* si el servidor de archivos rechaza una descarga, se reintenta en su servidor gemelo */
+const ALT=/\/\/cdn\.jsdelivr\.net\//.test(BASE)?BASE.replace('//cdn.','//fastly.'):/\/\/fastly\.jsdelivr\.net\//.test(BASE)?BASE.replace('//fastly.','//cdn.'):BASE;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* miniaturas: una sola imagen (mini.webp) con todas, en 8 columnas y en el orden de IDS */
+const mini=id=>{const i=IDS.indexOf(id);return `background-image:url(${BASE}mini.webp),url(${ALT}mini.webp);background-size:464px 420px;background-position:-${i%8*58}px -${Math.floor(i/8)*70}px`};
 let root=null,cv,gl=null,O=null,items=[],cur=-1,talla=null,open=false,ready=false,failed=false;
 let pic={x:0,y:0,w:0,h:0},dirty=true,ang=0,mesh,shape,kits=new Map(),kA=null,kB=null,mixK=1,feet=[-.17,.05,.17,.05];
 
 function build(){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
  root=document.createElement('div');root.id='lkr';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Probador 360° de Leeds Kids');root.innerHTML=HTML;document.body.appendChild(root);
- $('#lkr-pic img').src=BASE+'room.jpg';cv=$('#lkr-gl');
+ {const im=$('#lkr-pic img');im.onerror=()=>{im.onerror=null;im.src=ALT+'room.jpg'};im.src=BASE+'room.jpg'}cv=$('#lkr-gl');
  $('#lkr-x').onclick=()=>close();
  $('#lkr-strip').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
  $('#lkr-sz').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)size(b.dataset.s)};
@@ -138,7 +142,9 @@ function initGL(){pM=prog(VS,FS);pF=prog(FV,FF);pQ=prog(QV,QF);
  fbT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fbT);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  fbD=gl.createRenderbuffer();fboSize();fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fbT,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,fbD);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(Error('No cargó '+u));i.src=u});
-async function texOf(u){const i=await loadImg(u),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
+async function trae(f,g){let e;for(const[b,ms]of[[BASE,0],[ALT,700],[BASE,1800]]){if(ms)await wait(ms);try{return await g(b+f)}catch(x){e=x}}throw e}
+const traeJ=f=>trae(f,u=>fetch(u).then(r=>{if(!r.ok)throw Error('No cargó '+u);return r.json()}));
+async function texOf(f){const i=await trae(f,loadImg),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
 const b64=s=>{s=atob(s);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 const buf=(t,d)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
 function buildMesh(j,f){
@@ -154,7 +160,7 @@ function buildMesh(j,f){
  gl.bindVertexArray(null);return{vao,n:j.n,lo:j.lo,hi:j.hi,hd:j.head}}
 /* texturas: se guardan pocas a la vez para no gastar memoria del teléfono */
 function getKit(id){let k=kits.get(id);if(k){kits.delete(id);kits.set(id,k);return k.p}
- k={t:null};k.p=texOf(BASE+'piel/'+id+'.webp').then(t=>(k.t=t,k));kits.set(id,k);
+ k={t:null};k.p=texOf('piel/'+id+'.webp').then(t=>(k.t=t,k),e=>{kits.delete(id);throw e});kits.set(id,k);
  for(const[i,o]of kits){if(kits.size<=3)break;if(o===kA||o===kB||!o.t)continue;gl.deleteTexture(o.t);kits.delete(i)}
  return k.p}
 function model(a,fl){const{p,u}=pM;gl.useProgram(p);gl.bindVertexArray(mesh.vao);
@@ -210,14 +216,14 @@ async function boot(){const say=p=>$('#lkr-hint').textContent=`Preparando 360° 
  if(!gl)throw Error('sin WebGL2');
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;failed=true;$('#lkr-hint').textContent='Toca ✕ y vuelve a abrir el probador'});
  sizeGL();initGL();let n=0;const step=p=>p.then(v=>(say(Math.round(++n/3*90)),v));
- const J=fetch(BASE+'malla.json').then(r=>r.json()),F=fetch(BASE+'forma.json').then(r=>r.json()),first=cur,K=getKit(items[first].id);
+ const J=traeJ('malla.json'),F=traeJ('forma.json'),first=cur,K=getKit(items[first].id);
  const[j,f]=[await step(J),await step(F)];mesh=buildMesh(j,f);let k=await step(K);if(cur!==first)k=await getKit(items[cur].id);
  kA=kB=k;mixK=1;ready=true;dirty=true;$('#lkr-hint').textContent='Arrastra para girar 360°';if(!RM){spin=-360;to(0,1500)}
  const nx=items[cur+1];if(nx)getKit(nx.id).catch(()=>{})}
 function fail(e){console.warn('[LKR]',e);failed=true;$('#lkr-hint').textContent='Este dispositivo no puede mostrar el giro 360°';if(O&&O.onFail)O.onFail(e)}
 
 function openLKR(o){O=o||{};items=(O.items||[]).filter(p=>p&&IDS.includes(p.id));if(!items.length)return false;if(!root)build();
- $('#lkr-strip').innerHTML=items.map((p,i)=>`<button data-i="${i}" role="option" aria-label="${esc(p.nombre)}"><img loading="lazy" src="${esc(BASE+'mini/'+p.id+'.webp')}" alt="" onerror="this.remove()"></button>`).join('');
+ $('#lkr-strip').innerHTML=items.map((p,i)=>`<button data-i="${i}" role="option" aria-label="${esc(p.nombre)}" style="${mini(p.id)}"></button>`).join('');
  root.classList.add('on');open=true;const i=Math.max(0,items.findIndex(p=>p.id===O.id));cur=-1;
  if(ready){pick(i,true);layout();spin=RM?0:-360;if(!RM)to(0,1300)}else{cur=i;paint(i);layout();if(!gl&&!failed)boot().catch(fail)}
  last=performance.now();if(!raf)raf=requestAnimationFrame(tick);return true}
