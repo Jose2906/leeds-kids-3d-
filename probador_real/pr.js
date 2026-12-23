@@ -201,7 +201,7 @@ function toast(m){const t=$('#lkr-toast');t.textContent=m;t.classList.add('on');
 function add(){const p=items[cur];if(!p)return;if(!(p.tallas||[]).length){const f=O&&O.onDetalle;close();if(f)f(p.id);return}
  if(!talla){toast('Primero elige una talla');return}
  let r=true;try{r=O&&O.onAdd?O.onAdd(p.id,talla):true}catch(e){r=false}
- if(r===false){toast('No se pudo agregar');return}
+ if(r===false){toast('No quedan más unidades de esa talla');return}
  const b=$('#lkr-add');b.textContent='Agregado ✓';clearTimeout(t1);t1=setTimeout(()=>{if(talla)b.textContent='Agregar a la bolsa'},1800);toast(typeof r==='string'?r:`${p.nombre} · Talla ${talla} en tu bolsa`)}
 
 /* ---- arranque ---- */
