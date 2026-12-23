@@ -99,4 +99,12 @@ R("transparent:true,toneMapped:false,depthWrite:false}),x,b+(big?5.3:3.85),z,th,
 # 8) Los cuadros con foto pendiente no se preparan por adelantado (se subiría el cartel de "Cargando foto" para borrarlo enseguida)
 R("const m=new THREE.MeshBasicMaterial({map:draw('Cargando foto…'),toneMapped:false});PHM[p.id]=m;","const m=new THREE.MeshBasicMaterial({map:draw('Cargando foto…'),toneMapped:false});m.userData.ph=1;PHM[p.id]=m;")
 R("m.needsUpdate=true;p.tex=1;subeT(t)","m.needsUpdate=true;p.tex=1;m.userData.ph=0;subeT(t)")
+
+# 9) El avatar ya no se pone la ropa (José: "se ve horrible"). El botón de probar solo sale en las prendas que tienen fotos de
+#    "cómo queda puesto" (frente y espalda); en las demás queda solo el botón de agregar al carrito.
+R("""<div class="row"><button class="bt" id="try">${PIA_FRENTE.includes(p.id)?'Probar en el muñeco':(worn?'Quitar del avatar':'Probar en mi avatar')}</button><button class="bt p" id="add">""",
+  """<div class="row">${PIA_FRENTE.includes(p.id)?'<button class="bt" id="try">Ver cómo queda puesto</button>':''}<button class="bt p" id="add">""")
+R("$('#try').onclick=()=>{if(PIA_FRENTE.includes(p.id)){openProb(p);return}if(wearing===p){dress(null);endFit();toast('Volviste a tu ropa');closeSheet();return}closeSheet();startFit(p)};",
+  "{const tb=$('#try');if(tb)tb.onclick=()=>openProb(p)}")
+R("toast('Elige una prenda y toca «Probar en mi avatar»')","toast('Elige una prenda y toca «Ver cómo queda puesto»')")
 open(dst,'w',encoding='utf8').write(s); print('ok',len(s))

@@ -43,3 +43,8 @@ Si ese archivo no responde, el bloque usa la versión de respaldo que trae escri
 - La calidad automática va por escalones y no vuelve a subir a un escalón que ya le quedó pesado a ese equipo (antes subía y bajaba, y cada cambio daba un tirón). Si el equipo limita a 30 cuadros (ahorro de batería) no se baja la calidad.
 - Las fotos de las prendas se procesan de a una; los letreros flotantes ya no obligan a recalcular la pantalla en cada cuadro; en celulares y tabletas se quitó el desenfoque de fondo de letreros y botones.
 - El primer dibujo se hace con el aviso de "Cargando", antes de mostrar el botón de entrar. Lo que aún no se ha visto se va preparando de a poquitos mientras se lee el aviso de entrada.
+
+## Probador (23 dic)
+El avatar ya no se pone la ropa (a José no le gustó cómo se veía). El botón «Ver cómo queda puesto» solo sale en las prendas que tienen
+fotos de frente y espalda en `probador_ia/conjuntos_hd` (lista `PIA_FRENTE`). Pendiente: rehacer esas fotos con un niño realista para todas
+las prendas (cuesta créditos de IA: se cotiza y José aprueba antes).
