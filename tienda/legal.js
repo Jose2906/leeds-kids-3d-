@@ -58,9 +58,11 @@
     '.lkl-caja h3{margin:0;font-size:1.25rem;font-weight:900}.lkl-x{border:0;background:#f3f3f3;width:44px;height:44px;border-radius:50%;font-size:1.3rem;flex:none;cursor:pointer}' +
     '.lkl-txt{overflow:auto;padding:6px 22px 24px;line-height:1.6}.lkl-txt h4{margin:20px 0 6px;font-size:1rem}.lkl-txt p{margin:10px 0}.lkl-txt ul{margin:0;padding-left:20px}.lkl-txt li{margin:4px 0}.lkl-txt a{color:#b8232b}' +
     '.lkl-b{min-height:44px;border-radius:999px;border:1.5px solid #141414;background:#fff;color:#141414;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}' +
-    '.lkl-ck{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:75;width:min(400px,calc(100% - 32px));background:#fff;color:#141414;border-radius:18px;padding:18px;box-shadow:0 8px 40px rgba(0,0,0,.28);font-size:.92rem;line-height:1.5}' +
-    '.lkl-ck p{margin:0 0 14px}.lkl-ck a{color:inherit}.lkl-ck div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lkl-ck .lkl-b{padding:10px 8px}' +
-    '@media(max-width:700px){.lkl-ck{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}' +
+    '.lkl-ck{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:20px;background:rgba(10,10,10,.45);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}' +
+    '.lkl-ck-caja{width:min(420px,100%);background:#fff;color:#141414;border-radius:22px;padding:28px 22px 18px;box-shadow:0 12px 60px rgba(0,0,0,.35);text-align:center;font-size:1rem;line-height:1.5}' +
+    '.lkl-ck h3{margin:0 0 8px;font-size:1.3rem;font-weight:900}.lkl-ck p{margin:0 0 18px}.lkl-ck a{color:inherit}' +
+    '.lkl-ck .lkl-si{display:block;width:100%;min-height:54px;background:#141414;color:#fff;border-color:#141414;font-size:1.08rem}' +
+    '.lkl-ck .lkl-no{display:block;margin:12px auto 0;background:none;border:0;padding:8px;font:inherit;font-size:.84rem;color:#6b6b6b;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.lkl-aut{font-size:.82rem;color:#6b6b6b;margin:0 0 10px;line-height:1.45}.lkl-aut a{color:inherit}';
 
   function abrir(doc, id) {
@@ -81,11 +83,15 @@
   }
   function aviso(doc, otra) {
     if (doc.getElementById('lklCk') || (!otra && lee())) return;
-    var c = doc.createElement('section'); c.className = 'lkl-ck'; c.id = 'lklCk'; c.setAttribute('aria-label', 'Aviso de cookies');
-    c.innerHTML = '<p>Usamos cookies necesarias para que la tienda funcione. Con tu permiso, también para medir visitas y mostrarte anuncios. <a href="#" data-lk="cookies">Ver más</a></p>' +
-      '<div><button type="button" class="lkl-b" data-v="necesarias">Solo necesarias</button><button type="button" class="lkl-b" data-v="todas">Aceptar</button></div>';
+    // Aviso en el centro de la pantalla, con la tienda borrosa detrás, hasta que la persona elige
+    var c = doc.createElement('section'); c.className = 'lkl-ck'; c.id = 'lklCk'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', 'Aviso de cookies');
+    c.innerHTML = '<div class="lkl-ck-caja"><h3>Bienvenido a Leeds Kid\'s</h3>' +
+      '<p>Usamos cookies necesarias para que la tienda funcione. Con tu permiso, también para medir visitas y mostrarte anuncios. <a href="#" data-lk="cookies">Ver más</a></p>' +
+      '<button type="button" class="lkl-b lkl-si" data-v="todas">Aceptar cookies</button>' +
+      '<button type="button" class="lkl-no" data-v="necesarias">Solo necesarias</button></div>';
     c.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) { guarda(b.getAttribute('data-v')); c.parentNode.removeChild(c); } });
     doc.body.appendChild(c);
+    try { c.querySelector('.lkl-si').focus({ preventScroll: true }); } catch (e) {}
   }
   function autoriza(doc) {
     var foot = doc.getElementById('cartFoot'), b = doc.getElementById('payOnline') || doc.getElementById('sendWA');
