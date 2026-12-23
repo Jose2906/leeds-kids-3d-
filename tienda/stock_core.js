@@ -411,6 +411,22 @@
           if (l && byId(l.id) && !state.cart.some(function (c) { return c.id === l.id && c.size === l.size; })) state.cart.push(l);
         });
       } catch (e) {}
+      // Lo que venía de la Ciudad Leeds: la ciudad deja una copia al ir a pagar, porque la tienda abre el carrito
+      // antes de que estas prendas existan aquí y las líneas de prendas nuevas se perdían.
+      try {
+        var cc = JSON.parse(localStorage.getItem('lk-ciudad-cart') || 'null');
+        localStorage.removeItem('lk-ciudad-cart');
+        if (cc && Date.now() - cc.t < 6e5 && Array.isArray(cc.l)) {
+          var puso = false;
+          cc.l.slice(0, 40).forEach(function (l) {
+            if (!l || typeof l.id !== 'string' || !byId(l.id) || [2, 4, 6, 8, 10, 12, 14, 16].indexOf(l.size) < 0) return;
+            if (state.cart.some(function (c) { return c.id === l.id && c.size === l.size; })) return;
+            state.cart.push({ id: l.id, size: l.size, qty: Math.max(1, Math.min(5, parseInt(l.qty, 10) || 1)) });
+            puso = true;
+          });
+          if (puso && typeof save === 'function') save();
+        }
+      } catch (e) {}
       document.getElementById('catChips').innerHTML = FILTROS.filter(function (f) { return f === 'Todo' || P.some(function (p) { return match(p, f); }); })
         .map(function (f) { return '<button data-f="' + f + '" aria-pressed="' + (f === state.f) + '">' + f + '<span class="n">' +
           P.filter(function (p) { return match(p, f); }).length + '</span></button>'; }).join('');

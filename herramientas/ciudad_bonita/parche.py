@@ -1,5 +1,5 @@
 import re,sys
-src,dst=sys.argv[1:3]; s=open(src,encoding='utf8').read(); P=open('piezas.js',encoding='utf8').read()+open('interior.js',encoding='utf8').read()
+src,dst=sys.argv[1:3]; s=open(src,encoding='utf8').read(); P=open('piezas.js',encoding='utf8').read()+open('perchas.js',encoding='utf8').read()+open('interior.js',encoding='utf8').read()
 def R(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
@@ -69,4 +69,68 @@ R("if(h<0.)c=mix(mix(vec3(.3,.33,.44)","""if(h>.02){vec2 q=v.xz/(h+.16)*1.25;flo
 # luz más cálida
 R("sun.intensity=.3+1.05*k","sun.intensity=.3+1.5*k")
 R("M.pool.opacity=.5*(1-k)","M.globo.color.setRGB(1,.82+.1*k,.55+.33*k);M.pool.opacity=.5*(1-k)")
+
+# ================= catálogo real de la tienda (inventario en vivo) =================
+FEED="""<script>/* Inventario de la tienda (el mismo enlace de solo lectura que usa leedskids.com.co): se pide apenas abre la página, mientras baja el motor 3D.
+   Se guarda una copia en el equipo: si es de hace menos de 10 minutos se usa de una vez; si el inventario no responde a tiempo, se usa la última copia. */
+(function(){var API='https://script.google.com/macros/s/AKfycbx5lZxmKeO40XcAiOqa_MOr7uk9VA47TOs-MLm_Bu6-4eFJ-IPmO1YH8prcCO8CzTIJ/exec',K='lkInv1',c=null;
+try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!c||!c.d||!Array.isArray(c.d.p)||!c.d.p.length)c=null;
+function pedir(ms){return new Promise(function(ok){var fin=0,t=setTimeout(function(){if(!fin){fin=1;ok(null)}},ms);if(!window.fetch){fin=1;clearTimeout(t);ok(null);return}
+fetch(API+'?_='+Date.now(),{cache:'no-store',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!Array.isArray(d.p)||!d.p.length)throw 0;try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}if(!fin){fin=1;clearTimeout(t);ok(d)}}).catch(function(){if(!fin){fin=1;clearTimeout(t);ok(null)}})})}
+if(/[?&]inv=0(&|$)/.test(location.search))window.__lkInv=Promise.resolve(null);
+else if(c&&Date.now()-c.t<6e5){window.__lkInv=Promise.resolve(c.d);pedir(20000)}
+else window.__lkInv=pedir(c?3000:6000).then(function(d){return d||(c&&c.d)||null});})();</script>
+"""
+R('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',FEED+'<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>')
+R("<script>\n{\nconst $=s=>document.querySelector(s);","<script>\n(async()=>{\nconst __INV=await(window.__lkInv||null);\nconst $=s=>document.querySelector(s);")
+assert s.rstrip().endswith("}\n</script>\n</body>\n</html>"),s[-60:]
+i=s.rindex("}\n</script>\n</body>");s=s[:i]+"})().catch(e=>setTimeout(()=>{throw e}));\n</script>\n</body>"+s[i+len("}\n</script>\n</body>"):]
+CAT=open('catalogo.js',encoding='utf8').read().replace('/*CATDATA*/',open('catdata.js',encoding='utf8').read().rstrip())
+X("const CATALOGO=RAW.map(k=>","/* Tiendas de la ciudad. a = ángulo",CAT)
+X("/* id, nombre, color camiseta, color short, foto, foto espalda  (datos del archivo original) */","/* Misma distribución que la versión anterior","")
+R("o.list=CATALOGO.filter(p=>p.tiendas.includes(id));o.soon=!o.list.length;","{const rp=reparto()[id]||{w:[],r:[]};o.list=rp.w;o.rk=rp.r;o.all=[...new Set(rp.w.concat(rp.r))];o.soon=!o.list.length}")
+R("const list=o.list,back=list.slice(0,7),rest=list.slice(7),lw=rest.slice(0,4),rw=rest.slice(4,8),","const list=o.list,nb=cupoB(o),nl=cupoL(o),back=list.slice(0,nb),rest=list.slice(nb),lw=rest.slice(0,nl),rw=rest.slice(nl,2*nl),")
+R("[manWhite,pmat(p.arriba),pmat(p.abajo)]","[manWhite,matA(p),matB(p)]")
+R("g.add(new THREE.Mesh(PG.pant,pmat(p.abajo)));const t=new THREE.Mesh(PG.pant,pmat(p.arriba));","g.add(new THREE.Mesh(PG.pant,p.cat==='Camisetas'?matA(p):matB(p)));const t=new THREE.Mesh(PG.pant,matA(p));")
+R("const w=p.nombre.replace(/^Conjunto /,'').split(' ');","const w=corto(p).split(' ');")
+R(" TL.load(imgURL(p.foto),t=>{t.image=achica(t.image,PHONE?(LQ?320:512):(LQ?1024:2048));t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;m.map.dispose();m.map=t;m.needsUpdate=true;p.tex=1},undefined,()=>{",
+  " fotoDe(p).then(im=>{const t=new THREE.Texture(achica(im,FW));t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;t.needsUpdate=true;m.map.dispose();m.map=t;m.needsUpdate=true;p.tex=1},()=>{")
+# unidades reales por talla
+R("const q=Math.max(1,Math.min(STOCK,i.q|0||1)),ex=out.find","const q=Math.max(1,Math.min(lim(PRODS[i.id],s),i.q|0||1)),ex=out.find")
+R("function addToCart(p,s,q=1){const ex=cart.find(i=>i.id===p.id&&i.s===s);if(ex&&ex.q>=STOCK){toast(`Máximo ${STOCK} unidades por talla`);return false}ex?ex.q=Math.min(STOCK,ex.q+q):cart.push({id:p.id,s,q});",
+  "function addToCart(p,s,q=1){const ex=cart.find(i=>i.id===p.id&&i.s===s),L=lim(p,s);if(ex&&ex.q>=L){toast(L<STOCK?`Solo ${L===1?'queda 1 unidad':'quedan '+L+' unidades'} en talla ${s}`:`Máximo ${STOCK} unidades por talla`);return false}ex?ex.q=Math.min(L,ex.q+q):cart.push({id:p.id,s,q:Math.min(L,q)});")
+R("const i=cart[+b.dataset.iq];if(i.q>=STOCK){toast(`Máximo ${STOCK} unidades por talla`);return}","const i=cart[+b.dataset.iq],L=lim(PRODS[i.id],i.s);if(i.q>=L){toast(L<STOCK?`Solo ${L===1?'queda 1 unidad':'quedan '+L+' unidades'} en talla ${i.s}`:`Máximo ${STOCK} unidades por talla`);return}")
+R("if(ex){ex.q=Math.min(STOCK,ex.q+i.q);cart.splice(k,1)}else i.s=s.value;","if(ex){ex.q=Math.min(lim(PRODS[i.id],ex.s),ex.q+i.q);cart.splice(k,1)}else{i.s=s.value;i.q=Math.min(i.q,lim(PRODS[i.id],i.s))}")
+R("function goPay(){if(!cart.length)return;","function goPay(){if(!cart.length)return;/* copia para la tienda: las prendas nuevas de la app aparecen allá unos segundos después de abrir */try{localStorage.setItem('lk-ciudad-cart',JSON.stringify({t:Date.now(),l:cart.map(i=>({id:i.id,size:+i.s,qty:i.q}))}))}catch(_){}")
+# ficha de la prenda
+R("front=imgURL(p.foto),back=imgURL(p.fotoEspalda),worn=wearing===p;","front=imgS(imgURL(p.foto),1000),back=imgS(imgURL(p.fotoEspalda),1000),worn=wearing===p,cam=p.cat==='Camisetas';")
+R("""<span class="sw" style="background:${p.abajo}"></span> Colores de referencia (camiseta y short). No hay otras variantes cargadas para este conjunto.</div>""","""${cam?'':`<span class="sw" style="background:${p.abajo}"></span>`} ${esc(p.desc||'')}</div>""")
+R('<div class="lbl">Variantes</div><div class="sm" style="margin-top:6px"><span class="sw" style="background:${p.arriba}"></span>','<div class="lbl">Color</div><div class="sm" style="margin-top:6px"><span class="sw" style="background:${p.arriba}"></span>')
+R("""<img src="${imgURL(p.foto)}" alt="" onerror="this.replaceWith(""","""<img src="${imgS(imgURL(p.foto),300)}" alt="" onerror="this.replaceWith(""")
+R("Entra a una tienda, acércate a un conjunto y elige tu talla.","Entra a una tienda, acércate a una prenda y elige tu talla.")
+# directorio y catálogo
+R(""">Todos los conjuntos (${CATALOGO.length})</button>""",""">Catálogo (${CATALOGO.length})</button>""")
+R("${s.soon?'Próximamente':s.list.length+' conjuntos'}","${s.soon?'Próximamente':s.all.length+' prendas'}")
+X(" const cat=()=>{body.innerHTML='<div class=\"grid\">'+CATALOGO.map(p=>"," const sw=t=>{$('#tS').classList.toggle",""" const cat=()=>{body.innerHTML=[['Conjuntos',CONJ],['Camisetas',CAMI]].filter(g=>g[1].length).map(g=>`<div class="lbl" style="margin:6px 0 10px">${g[0]} (${g[1].length})</div><div class="grid" style="margin-bottom:16px">${g[1].map(tarjeta).join('')}</div>`).join('')||'<p class="mut">En este momento no hay prendas disponibles.</p>';body.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openProd(PRODS[b.dataset.p]))};
+""")
+R("function openSoon(o){","""const tarjeta=p=>`<button class="card" data-p="${p.id}"><div class="im"><img loading="lazy" src="${imgS(imgURL(p.foto),400)}" alt="" onerror="this.parentNode.innerHTML='<span class=fb>Foto no disponible</span>'"></div><div class="t">${esc(corto(p))}<b>${fmt(p.precio)}</b></div></button>`;
+function openLista(t,list){openSheet(`<h2 id="shT">${esc(t)}</h2><p class="mut sm" style="margin-top:0">Toca una prenda para ver sus tallas y agregarla al carrito.</p><div class="grid">${list.map(tarjeta).join('')}</div>`);$('#shc').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openProd(PRODS[b.dataset.p]))}
+function openSoon(o){""")
+R("if(!it)return;const fx=Math.sin(it.face)","if(!it){const r=INT.find(i=>i.ds&&i.ds.includes(p));if(!r)return;const n=r.shop.n;teleport(r.p.x+n[0]*1.9,r.p.z+n[1]*1.9,Math.atan2(-n[0],-n[1]),Math.atan2(n[0],n[1]));toast(p.nombre+': está en este perchero');return}const fx=Math.sin(it.face)")
+# probador y vestuario
+R("function openProb(p){if(!p)return;","function openProb(p){if(!p){openDir('cat');toast('Elige una prenda y toca «Probar en mi avatar»');return}")
+R("Probador: mira al muñeco con cada conjunto","Probador: mira al muñeco con la ropa puesta")
+R("const ZONA={","const ZONAV={")
+R("function ldImg(u){","/* Encuadre de las fotos de la tienda: conjunto (camiseta arriba y short abajo) y camiseta sola */\nconst ZONA={camFrente:[.29,.12,.43,.5],camEspalda:[.29,.12,.43,.5],short:[.3,.7,.4,.2],manga:[.18,.22,.06,.1],tela:[.32,.52,.1,.1],colorShort:[.33,.8,.1,.07]},ZONAC={camFrente:[.27,.17,.46,.63],camEspalda:[.27,.17,.46,.63],short:[.3,.6,.2,.1],manga:[.15,.32,.07,.1],tela:[.3,.6,.1,.12],colorShort:[.3,.6,.1,.1]};\nfunction ldImg(u){")
+R(" const Z=ZONA;U.uCF.value.fromArray(Z.camFrente);"," const cam=p.cat==='Camisetas',Z=cam?ZONAC:ZONA;U.uCF.value.fromArray(Z.camFrente);")
+R("Promise.all([ldImg(imgURL(p.foto)),ldImg(imgURL(p.fotoEspalda)).catch(()=>null)])","Promise.all([ldImg(imgS(imgURL(p.foto),900)),ldImg(imgS(imgURL(p.fotoEspalda),900)).catch(()=>null)])",2)
+R("const Z=ZONA,manga=avgC(f,Z.manga),tela=avgC(f,Z.tela),cs=avgC(f,Z.colorShort);","const cam=p.cat==='Camisetas',Z=cam?ZONAC:ZONA,manga=avgC(f,Z.manga),tela=avgC(f,Z.tela),cs=cam?DENIM:avgC(f,Z.colorShort);")
+R("legL:mk(leg(-1),0,1),legR:mk(leg(1),0,1)}","legL:cam?mk(null,DENIM,1):mk(leg(-1),0,1),legR:cam?mk(null,DENIM,1):mk(leg(1),0,1)}")
+R("U.uTe.value.set(avgC(f,Z.tela)).convertSRGBToLinear();","U.uTe.value.set(avgC(f,Z.tela)).convertSRGBToLinear();if(cam){U.uS.value=gaColorTex(DENIM);U.uCS.value.set(0,0,1,1);U.uSh.value.set(DENIM).convertSRGBToLinear()}")
+# fuente: el agua sigue el día y la noche; los chorros caen en la taza grande
+R("function applyDay(k){","function applyDay(k){if(FT.wU)FT.wU.uD.value=k;")
+R("fvel[i*3]=-Math.cos(a)*rr(1.6,2.2);fvel[i*3+1]=rr(3.8,4.6);fvel[i*3+2]=-Math.sin(a)*rr(1.6,2.2)}","fpos[i*3+1]=.97;const vi=rr(2.5,2.78);fvel[i*3]=-Math.cos(a)*vi;fvel[i*3+1]=rr(6,6.4);fvel[i*3+2]=-Math.sin(a)*vi}")
+R("if(fpos[i*3+1]<.75)fspawn(i)}","if(fpos[i*3+1]<.75||(fvel[i*3+1]<0&&fpos[i*3+1]<2.5&&fpos[i*3]*fpos[i*3]+fpos[i*3+2]*fpos[i*3+2]<7.8)||(fvel[i*3+1]<0&&fpos[i*3+1]<4.5&&fpos[i*3]*fpos[i*3]+fpos[i*3+2]*fpos[i*3+2]<.7))fspawn(i)}")
+R("size:.32,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending","size:.2,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending")
+R("<small>Tu avatar lleva puesta la camiseta y el short del conjunto, con sus diseños. Gira la cámara para verlo por detrás.</small>","<small>${p.cat==='Camisetas'?'Tu avatar lleva puesta la camiseta, con su diseño. Gira la cámara para verla por detrás.':'Tu avatar lleva puesta la camiseta y el short del conjunto, con sus diseños. Gira la cámara para verlo por detrás.'}</small>")
 open(dst,'w',encoding='utf8').write(s); print('ok',len(s))
