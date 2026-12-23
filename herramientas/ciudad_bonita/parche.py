@@ -1,5 +1,5 @@
 import re,sys
-src,dst=sys.argv[1:3]; s=open(src,encoding='utf8').read(); P=open('piezas.js',encoding='utf8').read()
+src,dst=sys.argv[1:3]; s=open(src,encoding='utf8').read(); P=open('piezas.js',encoding='utf8').read()+open('interior.js',encoding='utf8').read()
 def R(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
@@ -46,11 +46,15 @@ R("{map:T.plz,roughness:.42,normalMap:nrm(T.plz,1.8),envMapIntensity:1}","{map:T
 i=s.index("T.grass=tex("); s=s[:i]+"""T.plaza=tex(2048,2048,(x)=>{x.fillStyle='#d8c6a6';x.fillRect(0,0,2048,2048);x.translate(1024,1024);const rr0=(r)=>r/16*1024;for(let k=0;k<32;k++){const r0=rr0(k*.5),r1=rr0(k*.5+.5),R1=k*.5+.25,n=Math.max(8,Math.round(R1*6.283/.95)),bl=R1>8.2&&R1<8.9||R1>14.9&&R1<15.5,co=R1>11.9&&R1<12.5;for(let i=0;i<n;i++){const a=(i+(k%2)*.5)/n*6.2832,b=a+6.2832/n,v=Math.random()*14-7;x.fillStyle=bl?`hsl(203,${46+v}%,${62+v*.6}%)`:co?`hsl(14,${56+v}%,${66+v*.6}%)`:`hsl(${36+v*.4},${36+v}%,${78+v*.55}%)`;x.beginPath();x.arc(0,0,r1-1.5,a+.0025,b-.0025);x.arc(0,0,r0+1.5,b-.0025,a+.0025,true);x.fill()}}},1,1,1);
 """+s[i:]
 R("[8.5,12,15.2].forEach(r=>","[15.95].forEach(r=>")
-R("mesh(new THREE.CylinderGeometry(6,6.3,.8,60),M.concL,0,.4,0);","const LT=(p,m,n=60)=>mesh(new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(a[0],a[1])),PHONE?36:n),m,0,0,0,0);LT([[6.35,0],[6.35,.12],[6.12,.2],[6.05,.55],[6.22,.66],[6.25,.76],[6.12,.82],[5.72,.82],[5.6,.74],[5.55,.3],[0,.3]],M.concL,72);")
-R("const wm=ST(0x1c7fe0,{emissive:0x1f8fff,emissiveIntensity:.8,roughness:.05,metalness:.2});","""const wt=tex(512,512,(x)=>{x.fillStyle='#4fb4e6';x.fillRect(0,0,512,512);for(let k=0;k<3;k++)for(let i=0;i<90;i++){const a=Math.random()*512,b=Math.random()*512,r=16+Math.random()*30;x.strokeStyle=`rgba(255,255,255,${.1+Math.random()*.22})`;x.lineWidth=1.5+Math.random()*3;for(const ox of [0,512,-512])for(const oy of [0,512,-512]){x.beginPath();x.ellipse(a+ox,b+oy,r,r*.7,i,0,4.6);x.stroke()}}},2,2);const wm=ST(0xffffff,{map:wt,emissive:0x1f8fff,emissiveIntensity:.12,roughness:.08,metalness:0});ANIM.push(t=>{wt.offset.set(t*.012,Math.sin(t*.2)*.05)});""")
-R("mesh(new THREE.CylinderGeometry(5.5,5.5,.1,60),wm,0,.75,0,0,0);","mesh(new THREE.CylinderGeometry(5.62,5.62,.02,60),wm,0,.68,0,0,0);")
-R("mesh(new THREE.CylinderGeometry(2,2.2,1.4,40),M.concL,0,1.2,0);","LT([[1.1,.6],[.9,.75],[.5,1],[.45,1.35],[.9,1.55],[1.7,1.68],[2.2,1.88],[2.26,1.98],[2.15,2.02],[2,1.96],[1.6,1.8],[0,1.7]],M.concL);")
-R("mesh(new THREE.CylinderGeometry(1.75,1.75,.08,40),wm,0,1.88,0,0,0);mesh(new THREE.CylinderGeometry(.35,.5,1.2,20),M.concL,0,2.4,0);","mesh(new THREE.CylinderGeometry(2.02,2.02,.02,40),wm,0,1.93,0,0,0);LT([[.4,1.8],[.28,2],[.2,2.4],[.5,2.55],[.95,2.72],[1,2.8],[.9,2.82],[.3,2.72],[0,2.9]],M.concL,40);")
+X("mesh(new THREE.CylinderGeometry(6,6.3,.8,60)","FT.wm=wm;","const wm=fuente();\n  ")
+R("fpos[i*3+1]=3;fpos","fpos[i*3+1]=4.75;fpos");R("fvel[i*3+1]=rr(5.5,7);","fvel[i*3+1]=rr(3.2,4.4);")
+R("(o.soon?fillSoon:fillRopa)(o,L,b,w,d,h);SHOPS.push(o)}","(o.soon?fillSoon:fillRopa)(o,L,b,w,d,h);deco(o,L,b,w,d,h);SHOPS.push(o)}")
+R("if(list.length>3){L('wood',0,b,.4,2.8,.85,1.3);","if(list.length>3){{const [tx,tz]=o.W(0,.4);colR(tx,tz,1.45,.7,o.th,b+.87,b);RB('madC',tx,b+.78,tz,2.9,.09,1.4,.3,o.th,.035,5);RB('marco',tx,b+.1,tz,2.5,.68,1,.2,o.th,.05,4);RB('madC',tx,b+.1,tz,2.62,.07,1.12,.24,o.th,.02,4)}")
+R("prod(o,p,-.65+j*1.3,b+.95,.4,0,mkFold)","prod(o,p,-.65+j*1.3,b+.875,.4,0,mkFold)")
+R("const NE='ne_'+id,shell=o.style==='arch'?'stoneL':'trim';","const NE='ne_'+id,shell=o.style==='arch'?'stoneL':'concL';")
+# más definición: resolución y texturas de fachada al doble
+R("const PRX=TOUCH?(LQ?1:1.5):1.5;","const PRX=LQ?1:2;")
+R(" const map=tex(512,512,x=>draw(x,0)),"," const map=tex(1024,1024,x=>{x.scale(2,2);draw(x,0)}),")
 R("for(let k=0;k<16;k++){const a=k/16*Math.PI*2;I('c','warm',Math.cos(a)*8,.15,Math.sin(a)*8,.18,.25,.18)}","for(let k=0;k<16;k++){const a=k/16*Math.PI*2;I('s','globo',Math.cos(a)*8,.12,Math.sin(a)*8,.26,.26,.26)}\n  banderines([0,1,2,3,4,5,6,7].map(k=>{const a=(k+.5)/8*Math.PI*2;return [Math.sin(a)*14.6,Math.cos(a)*14.6]}),4.02);GAPS.forEach((a,i)=>[-1,1].forEach((k,j)=>{if((i+j)%2||!i)sombrilla(...AT(a+k*.2,17.9),i+j)}));")
 R("box('steel',x,0,z,.9,1.5,.5);","RB('steel',x,0,z,.95,1.55,.42,.16,0,.08,5);RB('marco',x,0,z,1.15,.12,.62,.2,0,.04,5);col(x-.45,x+.45,z-.25,z+.25,1.5);")
 R("I('b',mat,x,1.15,z+.26,.7,.45,.02);","I('b',mat,x,1.12,z+.215,.72,.5,.02);")

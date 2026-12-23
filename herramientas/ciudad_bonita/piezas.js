@@ -10,13 +10,13 @@ function rings(g,out,rs,x,y,z,th,U,V,cap,capG,capS){const co=Math.cos(th),si=Mat
  for(let r=0;r<rs.length-1;r++)for(let i=0;i<N-1;i++){const a=base+r*N+i,b=a+1,c=a+N,d=c+1;g.i.push(a,b,c,b,d,c)}
  if(cap){const q=capG||g,[yy,ins]=rs[rs.length-1];base=q.p.length/3;const [cx,cz]=P(0,0);q.p.push(cx,y+yy,cz);q.n.push(0,1,0);q.u.push(0,0);out.forEach(o=>{const [px,pz]=P(o[0]-o[2]*ins,o[1]-o[3]*ins);q.p.push(px,y+yy,pz);q.n.push(0,1,0);q.u.push(o[0]/(capS||4),o[1]/(capS||4))});for(let i=0;i<N-1;i++)q.i.push(base,base+1+i,base+2+i)}}
 /* caja con esquinas y bordes suaves. y = base */
-function RB(m,x,y,z,w,h,d,r=.2,th=0,e=.05,n=4){e=Math.min(e,h/2-.001);const g=typeof m==='string'?gm(m):m;rings(g,rOut(w,d,r,n),[[0,e,-.7],[e,0,0],[h-e,0,0],[h,e,.7]],x,y,z,th,(w+d)/2,1,1)}
+function RB(m,x,y,z,w,h,d,r=.2,th=0,e=.05,n=4){if(PHONE||LQ)n=Math.min(n,3);e=Math.min(e,h/2-.001);const g=typeof m==='string'?gm(m):m;rings(g,rOut(w,d,r,n),[[0,e,-.7],[e,0,0],[h-e,0,0],[h,e,.7]],x,y,z,th,(w+d)/2,1,1)}
 /* cuerpo de edificio: las ventanas siempre quedan completas */
 function rBody(g,x,y,z,w,h,d,r,th,top,mansard){const o=rOut(w,d,r,PHONE||LQ?4:6);let L=0;for(let i=1;i<o.length;i++)L+=Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]);const nc=Math.max(4,Math.round(L/4)),nf=Math.max(1,Math.round(h/3.5));
  rings(g,o,[[0,0,0],[h,0,0]],x,y,z,th,nc/4,nf/4/h,top,gm('roof'));return {cw:L/nc,fh:h/nf,nf}}
 function rRoof(x,y,z,w,d,r,th,h,m){const o=rOut(w,d,r,PHONE||LQ?4:6),ins=Math.min(2.2,Math.min(w,d)*.22);rings(gm(m),o,[[0,-.35,.45],[h*.55,ins*.4,.45],[h,ins,.6]],x,y,z,th,Math.round((w+d)/2),.5,1,gm('roof'))}
 /* geometría suelta (para repetir muchas veces) a partir de varias cajas suaves */
-function rGeo(fn){const g={p:[],n:[],u:[],i:[]};fn((x,y,z,w,h,d,r,th,e)=>RB(g,x,y,z,w,h,d,r,th||0,e===undefined?.02:e,2));const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));b.setIndex(g.i);return b}
+function rGeo(fn){const g={p:[],n:[],u:[],i:[]};fn((x,y,z,w,h,d,r,th,e)=>RB(g,x,y,z,w,h,d,r,th||0,e===undefined?.02:e,PHONE||LQ?1:2));const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));b.setIndex(g.i);return b}
 
 /* follaje: bola suave por dentro y ramitos de hojas por fuera */
 const LFN=LQ?16:PHONE?22:64;
