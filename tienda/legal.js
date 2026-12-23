@@ -38,10 +38,13 @@
     ['datos', 'Tratamiento de datos personales',
       '<p><b>Responsable:</b> Diana Catalina Franklin Hoyos (Leeds Kid\'s), NIT 41.959.858-8, Calle 13 # 6-85, Cali. ' + CORREO + '.</p>' +
       '<h4>Qué datos pedimos</h4><p>Nombre, celular, correo, ciudad, dirección y, si quieres factura a tu nombre, tu cédula. Los datos de tu tarjeta o banco los recibe la pasarela de pagos; nosotros no los vemos ni los guardamos.</p>' +
-      '<h4>Para qué los usamos</h4><ul><li>Procesar tu pago y entregar tu pedido.</li><li>Hacer tu factura.</li><li>Avisarte cómo va tu pedido.</li><li>Atender cambios, garantías y reclamos.</li></ul>' +
-      '<h4>Con quién los compartimos</h4><p>Solo con quienes nos ayudan a cumplir tu pedido: Wompi (pagos), la transportadora, Siigo y la DIAN (facturación) y los proveedores de tecnología de la tienda, que pueden guardar la información fuera de Colombia. No vendemos tus datos.</p>' +
+      '<p>Si juegas a las 5 monedas de la Ciudad Leeds, te pedimos tu número de WhatsApp y tu cédula, y anotamos el equipo y la conexión desde donde juegas.</p>' +
+      '<h4>Para qué los usamos</h4><ul><li>Procesar tu pago y entregar tu pedido.</li><li>Hacer tu factura.</li><li>Avisarte cómo va tu pedido.</li><li>Atender cambios, garantías y reclamos.</li><li>Entregar tu regalo del juego de las monedas y cuidar que cada persona juegue máximo 2 veces.</li></ul>' +
+      '<h4>Con quién los compartimos</h4><p>Solo con quienes nos ayudan a cumplir tu pedido: Wompi (pagos), la transportadora, Siigo y la DIAN (facturación) y los proveedores de tecnología de la tienda, que pueden guardar la información fuera de Colombia. Si aceptas las cookies de publicidad, Meta (Facebook e Instagram) recibe datos de tu visita. No vendemos tus datos.</p>' +
       '<h4>Tus derechos</h4><p>Puedes conocer, actualizar, corregir o pedir que borremos tus datos, pedir prueba de tu autorización y retirarla cuando quieras. Escríbenos a ' + CORREO + '. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. También puedes presentar una queja ante la Superintendencia de Industria y Comercio.</p>' +
-      '<p>Las compras las deben hacer personas mayores de edad. No pedimos datos de niños.</p><p>Guardamos tus datos mientras sean necesarios para estos fines y por el tiempo que exija la ley. Vigente desde diciembre de 2026.</p>'],
+      '<p>Las compras las deben hacer personas mayores de edad. No pedimos datos de niños.</p><p>Guardamos tus datos mientras sean necesarios para estos fines y por el tiempo que exija la ley.</p>' +
+      '<p><b>Datos del juego:</b> tu cédula no la guardamos; solo queda una huella que no permite leerla ni recuperarla. Tu WhatsApp y tu conexión se borran a los 30 días. La huella se conserva para que nadie juegue más de 2 veces.</p>' +
+      '<p>Vigente desde diciembre de 2026.</p>'],
     ['cookies', 'Cookies',
       '<p>Son datos pequeños que la página guarda en tu celular o computador.</p><h4>Necesarias</h4><p>Hacen funcionar la tienda: guardan tu carrito, tu correo y tu cédula para no pedirlos otra vez, y el pago en curso.</p>' +
       '<h4>Medición y publicidad</h4><p>Sirven para saber qué prendas gustan más y mostrarte anuncios de Leeds Kid\'s en Facebook e Instagram (Meta). <b>Solo las usamos si las aceptas.</b></p>' +

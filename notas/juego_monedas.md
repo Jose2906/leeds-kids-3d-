@@ -25,9 +25,18 @@
 - **Datos** (Cloudflare D1, base `leeds-juego`): tabla `cajas` (una fila por cajita: WhatsApp, premio, si se usó) y `refs` (pagos hechos con regalo).
 - **App**: no cambia. La venta entra con el precio ya rebajado de cada prenda.
 
+## Datos personales del juego (desde el 23 de diciembre de 2026)
+- **Cédula**: no se guarda. Solo queda su *huella* (columna `doch`): una marca que no se puede leer ni devolver al número.
+- **WhatsApp y conexión (IP)**: se guardan 30 días y luego se borran solos (columna `tel` queda vacía e `ip` sin dato). Del WhatsApp queda su huella (`telh`).
+- Las huellas son las que sostienen el límite de 2 jugadas para siempre, aunque el dato ya se haya borrado.
+  Se calculan con una llave secreta del servicio (`HUELLA`). **Esa llave no se debe borrar ni cambiar**: si se cambia, todos podrían volver a jugar.
+- La limpieza corre sola todos los días a las 4:23 a. m. (tarea programada del worker) y también cuando alguien entra al juego.
+- Una cajita solo se le devuelve al mismo celular que la ganó. Si alguien escribe el WhatsApp de otra persona desde otro celular, no recibe la cajita ajena (le cuenta como otra jugada de ese número).
+- El servicio solo acepta la página leedskids.com.co (se quitaron los permisos de pruebas).
+
 ## Cosas útiles
 - **Pausar el juego**: en la base `leeds-juego`, `UPDATE conf SET v='0' WHERE k='activo'` (con `'1'` se vuelve a prender). Las monedas dejan de aparecer.
-- **Ver ganadores**: `SELECT tel, pct, usada, datetime(abierta/1000,'unixepoch','-5 hours') FROM cajas WHERE pct IS NOT NULL ORDER BY abierta DESC`.
+- **Ver ganadores**: `SELECT tel, pct, usada, datetime(abierta/1000,'unixepoch','-5 hours') FROM cajas WHERE pct IS NOT NULL ORDER BY abierta DESC` (el WhatsApp solo se ve los primeros 30 días).
 - **Empezar una campaña nueva** (todos pueden volver a jugar y los cupos vuelven a cero): vaciar las tablas `cajas` y `refs`.
 - Las monedas del primer juego y las del segundo están en sitios distintos (`SETS` en `monedas.js`).
 
