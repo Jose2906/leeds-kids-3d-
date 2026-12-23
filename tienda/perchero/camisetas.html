@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Camisetas 3D · Leeds Kid's</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800..900&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f5f1eb;--ink:#141414;--mute:#6b665f;--line:#d9d3ca;--red:#c8102e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 35%,#fffdfa 0,#f5f1eb 55%,#e9e2d9 100%) fixed;color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,.logo{font-family:Archivo,"Arial Black",sans-serif;font-stretch:125%;font-weight:900;letter-spacing:-.02em;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.app{position:relative;height:100vh;height:100svh;overflow:hidden}
+.fade{transition:opacity .35s}
+.abierto .fade{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<style>
+header{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:14px clamp(16px,3vw,40px);pointer-events:none}
+header>*{pointer-events:auto}
+header{display:none!important}.velo,.cajon{display:none!important}
+.logo{font-size:22px;text-decoration:none;color:inherit}.logo sup{font:500 10px "DM Sans"}
+.carro{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:99px;min-height:44px;padding:0 8px 0 16px;font-weight:700;font-size:15px}
+.carro b{background:var(--red);border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px;padding:0 6px}
+.titulo{position:absolute;z-index:2;top:clamp(22px,5svh,48px);inset-inline:16px;text-align:center;pointer-events:none}
+.titulo h1{font-size:clamp(28px,4.6vw,56px);text-wrap:balance}
+.titulo p{margin:8px 0 0;color:var(--mute)}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px}
+#lienzo.mano{cursor:pointer}#lienzo:active{cursor:grabbing}
+</style>
+<canvas id="lienzo" tabindex="0" aria-label="Perchero de ropa. Usa las flechas para pasar las prendas y Enter para abrir."></canvas>
+<header>
+  <a class="logo" href="https://leedskids.com.co/">LEEDS KID'S<sup>®</sup></a>
+  <button class="carro" id="abrirCarro">Carrito <b id="cuenta">0</b></button>
+</header>
+<div class="titulo fade"><h1>Camisetas Leeds Kid's</h1><p>Desliza el perchero y toca una camiseta para verla de cerca</p></div>
+
+<style>
+.pie{position:absolute;z-index:2;inset:auto 0 0;padding:0 clamp(16px,3vw,40px) clamp(18px,3.4svh,34px);display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;pointer-events:none}
+.pie button,.pie a{pointer-events:auto}
+.actual{text-align:left;padding:0;justify-self:start}
+.actual strong{display:block;font-size:19px;line-height:1.25}
+.precio s{color:var(--mute);margin-right:6px}
+.actual u{display:inline-block;margin-top:6px;text-underline-offset:4px;font-weight:700;font-size:15px}
+.paso{display:flex;align-items:center;gap:14px}
+.paso button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);font-size:20px;line-height:1}
+.riel{width:120px;height:2px;background:var(--line);position:relative}
+.riel i{position:absolute;top:0;height:2px;width:24px;background:var(--ink)}
+.nota{justify-self:end;text-align:right;font-size:15px;max-width:270px}
+.nota small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+@media(max-width:760px){.pie{grid-template-columns:1fr auto}.nota{grid-row:1;grid-column:1/-1;justify-self:center;text-align:center;max-width:none}.nota span{display:none}.riel{display:none}.paso{gap:8px}}
+@media(min-width:761px){.nota em{display:none}}.nota em{font-style:normal}
+@media(max-width:760px){.logo{font-size:19px}}
+</style>
+<div class="pie fade" id="pie">
+  <button class="actual" id="actual"><strong id="nombre"></strong><span class="precio" id="precio"></span><br><u>Ver de cerca</u></button>
+  <div class="paso"><button id="ant" aria-label="Prenda anterior">‹</button><div class="riel"><i id="marca"></i></div><button id="sig" aria-label="Prenda siguiente">›</button></div>
+  <div class="nota"><span>Estampados que duran: no se despegan ni se agrietan.</span></div>
+</div>
+
+<style>
+.ficha{position:absolute;z-index:4;right:clamp(24px,8vw,130px);top:50%;width:min(400px,40vw);transform:translate(40px,-50%);opacity:0;visibility:hidden;transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s}
+.abierto .ficha{opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:.15s,.15s,0s}
+.ficha h2{font-size:clamp(24px,2.6vw,36px);margin:4px 0 8px}
+.ficha p{margin:0}.gris{color:var(--mute);font-size:15px}
+.ficha .precio{font-size:21px;font-weight:700;margin-top:8px}.ficha .precio s{font-weight:400;font-size:17px}
+.lados{display:flex;gap:22px;margin:14px 0 12px}
+.lados button{padding:0;min-height:44px;color:var(--mute);border-bottom:2px solid transparent;font-weight:500}
+.lados button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.tallas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.tallas button{width:44px;height:44px;border-radius:50%;border:1px solid #a9a299;font-weight:700;font-size:15px;background:#fff8}
+.tallas button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.falta .tallas button{border-color:var(--red)}.falta #rotulo{color:var(--red)}
+#rotulo{font-size:15px;font-weight:500}
+.negro{display:block;width:100%;min-height:54px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
+.negro:active{transform:scale(.985)}
+.tienda{display:inline-block;margin-top:14px;color:inherit;font-size:15px;text-underline-offset:4px}
+.comprar{display:none;text-decoration:none;line-height:54px}
+.sola .comprar{display:block}.sola #rotulo,.sola .tallas,.sola #agregar,.sola #verTienda{display:none}
+.sola .lados{margin-bottom:18px}
+.cerrar{position:absolute;z-index:5;top:16px;right:clamp(16px,3vw,40px);min-height:44px;padding:0 4px;font-weight:700;opacity:0;visibility:hidden;transition:opacity .3s}
+.abierto .cerrar{opacity:1;visibility:visible}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .ficha{inset:auto 0 0;width:100%;transform:translateY(60px);padding:18px 18px max(18px,env(safe-area-inset-bottom));background:#fffdfa;border-radius:24px 24px 0 0;box-shadow:0 -12px 40px #2b1d0c1a}
+ .abierto .ficha{transform:none}
+ .ficha h2{font-size:19px;line-height:1.15;margin:0 0 4px}.ficha .gris{font-size:14px}.ficha .precio{margin-top:4px}
+ .lados{position:absolute;top:8px;right:18px;margin:0;gap:16px}#num{display:none}.ficha h2{padding-right:150px}
+ .tallas{gap:6px;margin:6px 0 12px;flex-wrap:nowrap}.tallas button{flex:1;width:auto;max-width:48px;height:44px;border-radius:14px}
+ .tienda{margin-top:10px}
+ .sola .lados{margin:0}.sola .comprar{margin-top:14px}
+}
+</style>
+<button class="cerrar" id="cerrar">Cerrar ✕</button>
+<aside class="ficha" id="ficha" inert aria-label="Detalle de la prenda">
+  <p class="gris" id="num"></p>
+  <h2 id="fNombre"></h2>
+  <p class="gris" id="fDesc"></p>
+  <p class="precio" id="fPrecio"></p>
+  <div class="lados"><button id="frente" aria-pressed="true">Frente</button><button id="espalda" aria-pressed="false">Espalda</button></div>
+  <div id="rotulo" aria-live="polite">Talla</div>
+  <div class="tallas" id="tallas"></div>
+  <a class="negro comprar" href="https://leedskids.com.co/" target="_blank" rel="noopener">Comprar en leedskids.com.co</a>
+  <button class="negro" id="agregar">Agregar al carrito</button>
+  <button class="tienda" id="verTienda" style="text-decoration:underline">Ver en la tienda</button>
+</aside>
+
+<style>
+.velo{position:absolute;inset:0;z-index:6;background:#14141455;opacity:0;visibility:hidden;transition:.3s}
+.cajon{position:absolute;z-index:7;inset:0 0 0 auto;width:min(420px,100%);background:#fffdfa;padding:20px;display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+.conCarro .velo{opacity:1;visibility:visible}.conCarro .cajon{transform:none;visibility:visible;transition-delay:0s}
+.cajon h2{font-size:24px}.cab{display:flex;justify-content:space-between;align-items:center}.cab button{min-height:44px;font-weight:700}
+#lista{list-style:none;margin:12px 0;padding:0;overflow:auto;flex:1}
+#lista li{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#lista img{width:72px;height:80px;object-fit:contain}
+#lista button{min-height:44px;font-size:14px;text-decoration:underline;color:var(--mute);padding:0}
+.barra{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 14px}.barra i{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:20px;margin-bottom:12px}
+.aviso{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:21px;text-align:center}
+.vuela{position:absolute;z-index:8;pointer-events:none}
+.sin3d{position:absolute;inset:34% 0 auto;display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px}.sin3d button{flex:none;scroll-snap-align:center}.sin3d img{height:34svh}
+</style>
+<div class="velo" id="velo"></div>
+<aside class="cajon" id="cajon" inert aria-label="Carrito">
+  <div class="cab"><h2>Tu carrito</h2><button id="cerrarCarro">Cerrar ✕</button></div>
+  <ul id="lista"></ul>
+  <div id="envio"></div><div class="barra"><i id="avance"></i></div>
+  <div class="total"><span>Total</span><span id="total">$0</span></div>
+  <button class="negro" id="pagar">Pagar</button>
+  <p class="aviso" id="aviso" aria-live="polite"></p>
+</aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="molde.js"></script>
+<script>
+{
+// ---------- Productos ----------
+// Cada camiseta: id de su tela, nombre, detalle, color por dentro y nombre exacto en la tienda si es distinto
+const CAM=64900;
+const P=[
+ ["camiseta-sonic-celeste", "Camiseta Sonic Celeste", "Blanca con detalles celestes", "#ffffff", ""],
+ ["camiseta-furious", "Camiseta Furious", "Beige con estampado negro", "#f2ddca", ""],
+ ["camiseta-minecraft-negra", "Camiseta Minecraft Negra", "Negra con estampado verde y blanco", "#161616", ""],
+ ["camiseta-pato-lucas-verde", "Camiseta Pato Lucas Verde", "Verde con estampado negro y amarillo", "#07d139", ""],
+ ["camiseta-whats-up", "Camiseta What's Up", "Negra con conejo", "#161614", ""],
+ ["camiseta-new-york", "Camiseta New York", "Rojo con detalles en blanco en el cuello", "#b50101", "Camiseta roja algodón texto New York"],
+ ["camiseta-colombia", "Camiseta Colombia", "Blanca con franjas tricolor", "#e7dfce", ""],
+ ["camiseta-never-look-back", "Camiseta Never Look Back", "Azul oscuro con letras crema", "#021e3e", ""],
+ ["camiseta-cruces-candidate", "Camiseta Cruces Candidate", "Negra con cruces", "#131313", ""],
+ ["camiseta-legend-athletics", "Camiseta Legend Athletics", "Negra con líneas blancas", "#1b1b1a", ""],
+ ["camiseta-hope-club", "Camiseta Hope Club", "Verde con letras naranja", "#015241", ""],
+ ["camiseta-monday-friday", "Camiseta Monday-Friday", "Blanca con cuello y mangas rojas", "#f8f6f0", ""],
+ ["camiseta-hollywood", "Camiseta Hollywood", "Negra", "#161616", ""],
+ ["camiseta-paris-tokyo-moscu", "Camiseta Paris Tokyo Moscu", "Café con letras globo", "#6f4b3a", ""],
+ ["camiseta-art-in-progress", "Camiseta Art in Progress", "Azul rey con carita feliz", "#0138cf", ""],
+ ["camiseta-kids-club", "Camiseta Kids Club", "Naranja con osito", "#fa5201", ""],
+ ["camiseta-time-to-eat", "Camiseta Time to Eat", "Blanca con stickers", "#efefef", ""],
+ ["camiseta-hello-smile", "Camiseta Hello Smile", "Crema con osito", "#f0ebe5", ""],
+ ["camiseta-the-club-money", "Camiseta The Club Money", "Blanca con mangas negras", "#dadfe8", ""],
+ ["camiseta-bulldogs-85", "Camiseta Bulldogs 85", "Negra", "#171717", ""]
+].map(([id,n,d,ca,tienda])=>({id,n,d,ca,tienda:tienda||n,p:CAM}));
+if(parent===self)document.getElementById('app').classList.add('sola'); // abierto como archivo: el botón lleva a la tienda
+const TALLAS=[2,4,6,8,10,12,14,16],GRATIS=250000;
+const $=i=>document.getElementById(i),app=$('app'),cv=$('lienzo');
+const pesos=v=>'$'+String(v).replace(/\B(?=(\d{3})+$)/g,'.');
+const precio=p=>pesos(p.p);
+const mod=(a,n)=>((a%n)+n)%n,lim=(v,a,b)=>Math.min(b,Math.max(a,v)),mez=(a,b,t)=>a+(b-a)*t;
+const suave=t=>t*t*(3-2*t);
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// ---------- Estado ----------
+const NP=P.length,N=NP*2;               // dos vueltas del catálogo para que el perchero no termine
+let pos=0,vel=0,meta=null,encima=-1,sel=-1,abre=0,abierto=false,rot=0,rotMeta=0,talla=null,carro=[];
+let ocio=0,W=1,H=1,VH=7,VW=7,ultimo=-1,visible=parent===self,vista=parent===self,entra=0;
+
+// ---------- Ficha, carrito ----------
+$('tallas').innerHTML=TALLAS.map(t=>`<button data-t="${t}" aria-pressed="false" aria-label="Talla ${t}">${t}</button>`).join('');
+function ponTalla(t){talla=t;$('ficha').classList.remove('falta');$('rotulo').textContent=t?'Talla '+t:'Talla';
+  for(const b of $('tallas').children)b.setAttribute('aria-pressed',String(+b.dataset.t===t))}
+$('tallas').onclick=e=>{const t=e.target.dataset.t;if(t)ponTalla(+t)};
+function abrir(i){if(abierto)return;sel=i;abierto=true;const p=P[i%NP];ponTalla(null);
+  $('num').textContent=`${i%NP+1} de ${NP}`;$('fNombre').textContent=p.n;$('fDesc').textContent=p.d;$('fPrecio').innerHTML=precio(p);
+  $('agregar').textContent='Agregar al carrito';lado(false);
+  ocio=0;rot=quieto?0:-Math.PI*2+.2;rotMeta=0;vel=0;app.classList.add('abierto');$('ficha').inert=false;$('pie').inert=true;$('cerrar').focus({preventScroll:true})}
+function cerrar(){if(!abierto)return;abierto=false;atras=false;rot=Math.atan2(Math.sin(rot),Math.cos(rot));rotMeta=0;
+  const d=mod(sel-pos+N/2,N)-N/2;meta=pos+d;encima=-1;app.classList.remove('abierto');$('ficha').inert=true;$('pie').inert=false;cv.focus({preventScroll:true})}
+function lado(atras){$('frente').setAttribute('aria-pressed',String(!atras));$('espalda').setAttribute('aria-pressed',String(atras))}
+const gira=b=>{ocio=-2;const v=Math.PI*2;rotMeta=Math.round((rot-b)/v)*v+b;lado(b>0)};
+$('frente').onclick=()=>gira(0);$('espalda').onclick=()=>gira(Math.PI);$('cerrar').onclick=cerrar;
+function pintaCarro(){const n=carro.reduce((s,c)=>s+c.c,0),t=carro.reduce((s,c)=>s+c.c*c.p.p,0);
+  $('cuenta').textContent=n;$('total').textContent=pesos(t);
+  $('lista').innerHTML=carro.length?carro.map((c,i)=>`<li><div><strong>${c.p.n}</strong><br><span class="gris">Talla ${c.t} · ${c.c} ${c.c>1?'unidades':'unidad'}</span><br><button data-i="${i}">Quitar</button></div><strong>${pesos(c.p.p*c.c)}</strong></li>`).join(''):'<li style="display:block;border:0" class="gris">Todavía no has agregado prendas.</li>';
+  $('envio').textContent=t>=GRATIS?'Tienes envío gratis':`Te faltan ${pesos(GRATIS-t)} para el envío gratis`;
+  $('avance').style.width=lim(t/GRATIS*100,0,100)+'%';$('pagar').disabled=!n;$('pagar').style.opacity=n?1:.4;$('aviso').textContent=''}
+$('lista').onclick=e=>{const i=e.target.dataset.i;if(i!=null){carro.splice(+i,1);pintaCarro()}};
+const verCarro=s=>{app.classList.toggle('conCarro',s);$('cajon').inert=!s;(s?$('cerrarCarro'):$('abrirCarro')).focus({preventScroll:true})};
+$('abrirCarro').onclick=()=>verCarro(true);$('cerrarCarro').onclick=$('velo').onclick=()=>verCarro(false);
+$('pagar').onclick=()=>$('aviso').textContent='Es una prueba: en la versión final abre tu pago actual.';
+$('agregar').onclick=()=>{
+  if(!talla){$('ficha').classList.add('falta');$('rotulo').textContent='Elige la talla primero';return}
+  const p=P[sel%NP],b=$('agregar');b.textContent='Agregando…';clearTimeout(b.t);
+  try{parent.postMessage({lk:'agregar',nombre:p.tienda,talla:String(talla)},'*')}catch(_){}
+  b.t=setTimeout(()=>{if(b.textContent==='Agregando…')b.textContent='Agregar al carrito'},6000);
+};
+addEventListener('message',e=>{const d=e.data||{};const b=$('agregar');
+  if(d.lk==='agregado'){b.textContent='Agregado ✓';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='Agregar otra',1600)}
+  else if(d.lk==='agotada'){b.textContent='Talla agotada';$('rotulo').textContent='Esa talla está agotada, elige otra';clearTimeout(b.t);b.t=setTimeout(()=>b.textContent='Agregar al carrito',2200)}
+  else if(d.lk==='nohay'){b.textContent='Agregar al carrito';$('rotulo').textContent='Ábrela en la tienda para agregarla'}
+  else if(d.lk==='visible'){visible=!!d.v;if(visible&&!vista){vista=true;if(!quieto)entra=1}}});
+$('verTienda').onclick=()=>{try{parent.postMessage({lk:'ver',nombre:P[sel%NP].tienda},'*')}catch(_){}};
+pintaCarro();
+let caja=()=>({x:W*.2,y:H*.2,w:200,h:200});
+function etiqueta(i){if(i===ultimo)return;ultimo=i;const p=P[i];$('nombre').textContent=p.n;$('precio').innerHTML=precio(p);$('marca').style.left=i/(NP-1)*96+'px'}
+function etiquetaInicial(){etiqueta(0)}
+const paso=d=>{encima=-1;meta=Math.round(meta??pos)+d;vel=0};
+etiquetaInicial();$('ant').onclick=()=>paso(-1);$('sig').onclick=()=>paso(1);$('actual').onclick=()=>abrir(foco());
+const foco=()=>encima>=0?encima:mod(Math.round(pos),N);
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')return app.classList.contains('conCarro')?verCarro(false):cerrar();
+  if(app.classList.contains('conCarro'))return;
+  const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+  if(d)abierto?gira(Math.cos(rot)>0?Math.PI:0):paso(d);
+  else if(e.key==='Enter'&&e.target===cv&&!abierto)abrir(foco())});
+
+// ---------- 3D ----------
+let R=null;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){}
+if(!R){const c=document.createElement('div');c.className='sin3d fade';c.innerHTML=P.map((p,i)=>`<button data-i="${i}" aria-label="${p.n}"><span style="display:block;height:34svh;aspect-ratio:.952;background:url(${TELAS[p.id]}) 0 0/200% 100%"></span></button>`).join('');
+  c.onclick=e=>{const b=e.target.closest('button');if(b){etiqueta(+b.dataset.i);abrir(+b.dataset.i)}};app.append(c)}
+else{
+const T=THREE,esc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,100);
+esc.add(new T.HemisphereLight(0xffffff,0xd8cbb8,.85));const sol=new T.DirectionalLight(0xffffff,.65);sol.position.set(-3,5,6);esc.add(sol);
+const ANCHO=2.5,BAJA=.5,GX=41,GY=64,S=.9,HUECO=1.02,LADO=1.2;
+const curva=x=>.011*x*x;
+const VS=`attribute float caida;uniform float uDobla,uMece,uT;varying vec2 vU;varying vec3 vN;
+void main(){vU=uv;vec3 p=position;float b=-p.y;float m=max(0.,abs(p.x)-.74);
+p.z*=1.-.38*uDobla;p.z-=uDobla*m*.5;p.x-=sign(p.x)*uDobla*m*.28;
+p.x+=uMece*b*b*.09;p.z+=(sin(uT*1.15+p.x*2.4+p.y*1.6)*.02+sin(uT*.7-p.x*4.1)*.008)*caida;p.x+=sin(uT*.8+p.y*1.3)*.012*caida;
+vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+const FS=`uniform sampler2D map,uP;uniform vec3 uIn;uniform float uBorde;varying vec2 vU;varying vec3 vN;
+void main(){vec3 n=normalize(vN);bool f=gl_FrontFacing;
+if(uBorde<.5&&!f){gl_FragColor=vec4(uIn*(.5+.16*max(0.,-n.z)),1.);return;}
+vec3 t=texture2D(map,vU).rgb*(.965+.07*texture2D(uP,vU*vec2(150.,82.)).r);
+float l=.6+.36*smoothstep(-.1,.85,n.z)+.09*n.y-.07*n.x;if(uBorde>.5)l=.78;
+gl_FragColor=vec4(t*clamp(l,.42,1.04),1.);}`;
+// la misma malla para todas: camiseta hueca, con frente y espalda cosidos
+const lee=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);let SUBE=0;
+const malla=m=>{const g=new T.BufferGeometry(),q=lee(m.p,Int16Array),v=new Float32Array(q.length);for(let i=0;i<v.length;i++)v[i]=q[i]/8000;
+  if(!SUBE)for(let i=1;i<v.length;i+=3)SUBE=Math.max(SUBE,v[i]);for(let i=1;i<v.length;i+=3)v[i]-=SUBE;
+  g.setAttribute('position',new T.BufferAttribute(v,3));g.setAttribute('normal',new T.BufferAttribute(lee(m.n,Int8Array),3,true));g.setAttribute('uv',new T.BufferAttribute(lee(m.u,Uint16Array),2,true));
+  g.setAttribute('caida',new T.BufferAttribute(lee(m.h,Uint8Array),1,true));g.setIndex(new T.BufferAttribute(lee(m.i,Uint16Array),1));return g};
+const gRopa=malla(MOLDE.a),gBorde=malla(MOLDE.b),ALTO=2*SUBE;
+const kc=document.createElement('canvas');kc.width=kc.height=32;{const x=kc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,32);x.strokeStyle='#8a8a8a';x.lineWidth=2.4;
+  for(let j=-1;j<3;j++)for(let i=0;i<2;i++){x.beginPath();x.moveTo(i*16,j*16);x.lineTo(i*16+8,j*16+10);x.lineTo(i*16+16,j*16);x.stroke()}}
+const punto=new T.CanvasTexture(kc);punto.wrapS=punto.wrapT=T.RepeatWrapping;
+// telas: livianas en el perchero y en alta solo la que se abre, para no llenar la memoria del celular
+const afina=t=>{t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t};
+const foto=id=>new Promise((si,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>si(m);m.onerror=no;m.src=TELAS[id]});
+const lisa=c=>{const k=document.createElement('canvas');k.width=k.height=4;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,4,4);return new T.CanvasTexture(k)};
+// gancho de madera
+const gs=new T.Shape(),pts=[];for(let i=0;i<=24;i++){const x=-.54+i*.045;pts.push([x,.1-.42*Math.pow(Math.abs(x)/.54,1.35)])}
+pts.forEach(([x,y],i)=>i?gs.lineTo(x,y):gs.moveTo(x,y));[...pts].reverse().forEach(([x,y])=>gs.lineTo(x,y-.13));
+const gMad=new T.ExtrudeGeometry(gs,{depth:.05,bevelEnabled:true,bevelSize:.016,bevelThickness:.02,bevelSegments:3});gMad.translate(0,0,-.025);
+const mMad=new T.MeshStandardMaterial({color:0x7f4220,roughness:.45}),mMet=new T.MeshStandardMaterial({color:0x8d8d8d,metalness:.35,roughness:.35});
+class Gancho extends T.Curve{getPoint(t){if(t<.5)return new T.Vector3(0,mez(-.42,-.07,t*2),0);const a=-Math.PI/2+(t-.5)*2*Math.PI*1.35;return new T.Vector3(.07*Math.cos(a)*1,.0+.07*Math.sin(a),0)}}
+const gGan=new T.TubeGeometry(new Gancho(),40,.014,8),gHilo=new T.CylinderGeometry(.01,.01,9,6);gHilo.translate(0,4.5,0);
+function rotulo(txt){const c=document.createElement('canvas');c.width=256;c.height=120;const x=c.getContext('2d');x.fillStyle='#fff';x.strokeStyle='#cfc8be';x.lineWidth=3;
+  x.beginPath();const r=20;x.moveTo(6+r,6);x.arcTo(250,6,250,114,r);x.arcTo(250,114,6,114,r);x.arcTo(6,114,6,6,r);x.arcTo(6,6,250,6,r);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#141414';x.font='700 50px "DM Sans",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,128,63);const t=new T.CanvasTexture(c);t.minFilter=T.LinearFilter;t.generateMipmaps=false;return t}
+const gEt=new T.PlaneGeometry(.5,.234);
+const base=P.map(p=>({map:{value:lisa(p.ca)},ca:new T.Color(p.ca),et:new T.MeshBasicMaterial({map:rotulo(pesos(p.p)),transparent:true})}));
+document.fonts?.load('700 50px "DM Sans"').then(()=>P.forEach((p,i)=>{base[i].et.map=rotulo(pesos(p.p))})).catch(()=>{});
+const CH=Math.min(screen.width,screen.height)<760?[640,336]:[1024,538];
+let listas=0;(async()=>{while(!vista)await new Promise(r=>setTimeout(r,250));for(let k=0;k<NP;k++){try{const m=await foto(P[k].id),c=document.createElement('canvas');c.width=CH[0];c.height=CH[1];const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m,0,0,CH[0],CH[1]);
+  const v=base[k].map.value;base[k].chica=afina(new T.CanvasTexture(c));if(base[k].map.value===v)base[k].map.value=base[k].chica;v.dispose()}catch(e){}listas++;await new Promise(r=>setTimeout(r))}})();
+let grande=-1;async function enGrande(k){if(k===grande)return;const g=grande;grande=k;if(g>=0){const v=base[g].map.value;if(v!==base[g].chica&&base[g].chica){base[g].map.value=base[g].chica;v.dispose()}}
+  if(k<0)return;try{const m=await foto(k<0?'':P[k].id);if(grande===k&&base[k].chica){const t=afina(new T.Texture(m));t.needsUpdate=true;base[k].map.value=t}}catch(e){}}
+const barra=new T.Group(),ps=[];for(let x=-16;x<=16;x++)ps.push(new T.Vector3(x,curva(x),0));
+barra.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ps),90,.038,12),new T.MeshStandardMaterial({color:0xd9d6d1,metalness:.1,roughness:.4})));esc.add(barra);
+const I=[];for(let i=0;i<N;i++){const p=P[i%NP],b=base[i%NP],g=new T.Group(),e=new T.Group(),un={uDobla:{value:1},uMece:{value:0},uT:{value:i*2}};
+  const mat=b2=>new T.ShaderMaterial({uniforms:{map:b.map,uP:{value:punto},uIn:{value:b.ca},uBorde:{value:b2},...un},vertexShader:VS,fragmentShader:FS,side:T.DoubleSide});
+  const ropa=new T.Group();ropa.add(new T.Mesh(gRopa,mat(0)),new T.Mesh(gBorde,mat(1)));ropa.position.y=-BAJA;
+  const mad=new T.Mesh(gMad,mMad);mad.position.y=-BAJA;const hilo=new T.Mesh(gHilo,mMet);hilo.visible=false;
+  e.add(ropa,mad,new T.Mesh(gGan,mMet),hilo);const et=new T.Mesh(gEt,b.et);et.position.set(.13,-.5,.45);et.rotation.z=-.07;g.add(e,et);esc.add(g);
+  I.push({g,e,et,un,hilo,f:0,m:0,mv:0,x:0,alto:ALTO,k:1,giro:LADO+(mod(i*37,11)-5)*.018})}
+let velS=0;if(vista&&!quieto)entra=1;
+function medir(){W=app.clientWidth;H=app.clientHeight;const as=W/H;VH=Math.max(6.9,4.05/as);VW=VH*as;
+  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(W,H,false);cam.aspect=as;cam.position.z=VH/2/Math.tan(13*Math.PI/180);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(medir);ro.observe(app);medir();
+const altoRiel=()=>VH*(.5-(W/H<1?.335:.315));
+function destino(o){const u=VH/H;let top,bot,cx,maxW;
+  if(W<=760||W/H<1){top=74;bot=H-$('ficha').offsetHeight-14;cx=0;maxW=VW*.84}else{top=H*.13;bot=H*.94;cx=-VW*.2;maxW=VW*.42}
+  const h=(bot-top)*u,s=Math.min(h/(o.alto+BAJA),maxW/ANCHO),libre=h-s*(o.alto+BAJA);return{x:cx,y:VH/2-top*u-libre/2,s}}
+caja=()=>{const o=I[sel],d=destino(o),u=H/VH;return{x:W/2+(d.x-ANCHO/2*d.s)*u,y:H/2-(d.y-BAJA*d.s)*u,w:ANCHO*d.s*u,h:o.alto*d.s*u}};
+const enMundo=e=>{const r=cv.getBoundingClientRect();return[((e.clientX-r.left)/W-.5)*VW,(.5-(e.clientY-r.top)/H)*VH]};
+function cual(x,y){if(y>altoRiel()+.4||y<altoRiel()-4.1)return-1;let m=-1,md=1.15;
+  if(encima>=0&&Math.abs(x-I[encima].x)<.95)return encima;
+  I.forEach((o,i)=>{const d=Math.abs(x-o.x)-(o.f>.5?.6:0);if(d<md){md=d;m=i}});return m}
+// punteros
+let baja=null,atras=false;
+cv.addEventListener('pointerdown',e=>{baja={x:e.clientX,x0:e.clientX,y0:e.clientY,t:performance.now(),v:0,mov:false};meta=null;vel=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{
+  if(baja){const dx=e.clientX-baja.x,n=performance.now(),dt=Math.max(8,n-baja.t);if(Math.abs(e.clientX-baja.x0)>7)baja.mov=true;if(!baja.mov)return;
+    baja.x=e.clientX;baja.t=n;
+    if(abierto){const r=dx/W*(W<760?7:10);rot+=r;rotMeta=rot;baja.v=mez(baja.v,r/dt*1000,.4)}
+    else{const d=-dx*VW/W/1.35;pos+=d;encima=-1;baja.v=mez(baja.v,d/dt*1000,.4)}
+  }else if(e.pointerType==='mouse'&&!abierto){encima=cual(...enMundo(e));cv.classList.toggle('mano',encima>=0)}});
+const suelta=e=>{if(!baja)return;const b=baja;baja=null;const frio=performance.now()-b.t>90;
+  if(!b.mov){if(e.type==='pointerup'&&!abierto){const i=cual(...enMundo(e));if(i>=0)abrir(i)}return}
+  if(abierto){const v=frio?0:b.v;rotMeta=rot+lim(v,-14,14)*.32;ocio=0}
+  else meta=Math.round(pos+(frio?0:b.v)*.32)};
+cv.addEventListener('pointerup',suelta);cv.addEventListener('pointercancel',suelta);
+cv.addEventListener('pointerleave',()=>{if(!baja)encima=-1});
+let finRueda;cv.addEventListener('wheel',e=>{if(!abierto&&Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();const d=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?16:1);
+  if(abierto){rot+=d*.005;rotMeta=rot;clearTimeout(finRueda);ocio=0}
+  else{meta=null;pos+=d*.0042;clearTimeout(finRueda);finRueda=setTimeout(()=>{meta=Math.round(pos)},180)}},{passive:false});
+// cuadro a cuadro
+let ant=pos;
+function avanza(dt){
+  if(meta!=null&&!abierto){pos+=(meta-pos)*(1-Math.exp(-6*dt));if(Math.abs(meta-pos)<.0005)pos=meta}
+  if(entra>0)entra=Math.max(0,entra-dt/1.5);const en=Math.pow(entra,3);
+  const v=lim((pos-ant)/dt,-14,14);ant=pos;velS=mez(velS,v+en*7,1-Math.exp(-14*dt));
+  abre=lim(abre+(abierto?1:-1)*dt/(quieto?.01:.75),0,1);const a=suave(abre);if(abierto){ocio=baja?0:ocio+dt;if(ocio>2.6&&!quieto)rotMeta+=dt*.5;const t=Math.cos(rot)<0;if(t!==atras&&Math.abs(rotMeta-rot)<2.6){atras=t;lado(t)}}
+  if(!baja||!abierto)rot+=(rotMeta-rot)*(1-Math.exp(-4.2*dt));
+  if(!abierto&&abre===0)sel=-1;enGrande(sel>=0?sel%NP:-1);
+  const y=altoRiel();barra.position.y=y+a*5;
+  const ds=I.map((o,i)=>mod(i-pos+N/2,N)-N/2);
+  I.forEach((o,i)=>{let q=sel>=0?+(i===sel):encima>=0?+(i===encima):suave(lim(1.12-Math.abs(ds[i])*1.12,0,1));o.f+=(q-o.f)*(1-Math.exp(-(baja?16:9)*dt))});
+  I.forEach((o,i)=>{const d=ds[i];let x=d*S;I.forEach((k,j)=>{if(k.f>.002&&j!==i)x+=k.f*HUECO*lim(d-ds[j],-1,1)});
+    const es=i===sel,fuera=es?0:(sel>=0?Math.sign(d-ds[sel]||1):0)*a*(VW*.75+2);x+=fuera+en*9;o.x=x;
+    o.g.visible=Math.abs(x)<VW/2+2.2&&(abre<1||es);
+    // balanceo: resorte que se queda atrás cuando el perchero se mueve
+    const ac=-70*(o.m-velS*.035)-5.5*o.mv;o.mv+=ac*dt;o.m=lim(o.m+o.mv*dt,-.5,.5);if(quieto)o.m=o.mv=0;
+    let gx=x,gy=y+curva(x),s=o.k,ang=o.giro*(1-o.f),mz=o.m;
+    if(es){const D=destino(o);gx=mez(gx,D.x,a);gy=mez(gy,D.y,a);s=mez(s,D.s,a);ang=mez(ang,rot,a);mz*=1-a*.6;o.hilo.visible=a>.02}else o.hilo.visible=false;
+    o.g.position.set(gx,gy,es?a*.6:o.f*.25);if(es)o.g.scale.setScalar(s*(1-a*.6/cam.position.z));else o.g.scale.setScalar(s);o.g.rotation.z=mz*(1-.45*o.f);
+    o.e.rotation.y=ang+(es?0:o.m*.5);o.un.uDobla.value=es?mez(1-o.f,0,a):1-o.f;o.un.uMece.value=o.m*1.6;if(!quieto)o.un.uT.value+=dt;
+    const te=es?1-lim(a*3,0,1):1;o.et.visible=te>0;o.et.scale.setScalar(Math.max(te,.001));o.et.position.x=mez(.13,.3,o.f)});
+  if(!abierto)etiqueta(foco()%NP)}
+let t0=0;const ciclo=t=>{const dt=lim((t-t0)/1000,.001,.033);t0=t;if(visible||abierto){avanza(dt);R.render(esc,cam)}requestAnimationFrame(ciclo)};
+if(!self.PRUEBA)requestAnimationFrame(ciclo);else self.paso3d=n=>{for(let i=0;i<n;i++)avanza(1/60);R.render(esc,cam);return cv.toDataURL('image/png')},self.listas=()=>listas;
+}
+}
+</script>
+</body>
+</html>
