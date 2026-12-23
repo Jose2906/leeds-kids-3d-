@@ -155,7 +155,7 @@ function buildMesh(j,f){
 /* texturas: se guardan pocas a la vez para no gastar memoria del teléfono */
 function getKit(id){let k=kits.get(id);if(k){kits.delete(id);kits.set(id,k);return k.p}
  k={t:null};k.p=texOf(BASE+'piel/'+id+'.webp').then(t=>(k.t=t,k));kits.set(id,k);
- for(const[i,o]of kits){if(kits.size<=4)break;if(o===kA||o===kB||!o.t)continue;gl.deleteTexture(o.t);kits.delete(i)}
+ for(const[i,o]of kits){if(kits.size<=3)break;if(o===kA||o===kB||!o.t)continue;gl.deleteTexture(o.t);kits.delete(i)}
  return k.p}
 function model(a,fl){const{p,u}=pM;gl.useProgram(p);gl.bindVertexArray(mesh.vao);
  gl.uniform1f(u.uA,a);gl.uniform2f(u.uX,X0,X1);gl.uniform3fv(u.uLo,mesh.lo);gl.uniform3fv(u.uHi,mesh.hi);gl.uniform1f(u.uFl,fl);gl.uniform1f(u.uMix,mixK);gl.uniform2fv(u.uHd,mesh.hd);
