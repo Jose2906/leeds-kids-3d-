@@ -30,3 +30,9 @@
 - **Ver ganadores**: `SELECT tel, pct, usada, datetime(abierta/1000,'unixepoch','-5 hours') FROM cajas WHERE pct IS NOT NULL ORDER BY abierta DESC`.
 - **Empezar una campaña nueva** (todos pueden volver a jugar y los cupos vuelven a cero): vaciar las tablas `cajas` y `refs`.
 - Las monedas del primer juego y las del segundo están en sitios distintos (`SETS` en `monedas.js`).
+
+## Publicar una ciudad nueva (sin tocar GoHighLevel)
+El bloque de GoHighLevel (`ciudad/bloque_ghl.html`, versión v8) lee `ciudad/version.txt` de la rama main: ahí va el número
+completo del commit que tiene la ciudad que se quiere mostrar. Para publicar: se sube la ciudad en un commit, se escribe ese
+número en `ciudad/version.txt` y se sube a main. En unos 5 minutos la ven todos. Para devolverse, se pone el número anterior.
+Si ese archivo no responde, el bloque usa la versión de respaldo que trae escrita (V).
