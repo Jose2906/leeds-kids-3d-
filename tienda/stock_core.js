@@ -517,8 +517,9 @@
     var C = window.__lkCompra, f0 = window.fetch;
 
     // ---------- Regalo de la Ciudad Leeds (cajita sorpresa del juego de las 5 monedas) ----------
-    // La cajita llega desde la ciudad (misma página, localStorage). Aquí se abre con la cédula y el servicio
-    // de pagos sortea el premio; mientras está vigente, la tienda muestra y cobra con ese descuento.
+    // La cajita llega desde la ciudad (misma página, localStorage). Aquí se abre y el servicio de pagos sortea
+    // el premio; mientras está vigente, la tienda muestra y cobra con ese descuento. El regalo solo sirve si el
+    // pedido va con el mismo WhatsApp con el que se jugó (g.tf son sus 3 últimos números, para recordárselo al cliente).
     var R = (function () {
       var JU = String(FIRMA_URL).replace(/\/+$/, '') + '/juego/', K = 'lk-caja', g = null, base = null, aviso = '';
       var lee = function () { try { var o = JSON.parse(localStorage.getItem(K) || 'null'); return o && /^[a-f0-9]{32}$/.test(o.tok || '') ? o : null; } catch (e) { return null; } };
@@ -581,14 +582,11 @@
         }, 1700);
       };
       var abrir = function (btn) {
-        var i = document.getElementById('lkRegaloDoc'), doc = String(i ? i.value : '').replace(/\D/g, '');
-        if (!/^\d{6,10}$/.test(doc)) { toast('Escribe tu número de cédula, sin puntos.'); if (i) { i.style.borderColor = '#c0392b'; i.focus(); } return; }
         if (!state.cart.length) { toast('Primero agrega tus prendas al carrito.'); return; }
         btn.disabled = true; btn.textContent = 'Abriendo…';
-        api('abrir', { tok: g.tok, doc: doc }).then(function (d) {
+        api('abrir', { tok: g.tok }).then(function (d) {
           if (d.error) { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast(d.error); if (d.__st === 404) { g = null; guarda(); pinta(); chip(); } return; }
-          g.pct = d.pct; g.vence = d.vence; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; guarda();
-          try { localStorage.setItem('lkDoc', doc); var fd = document.getElementById('f-doc'); if (fd) fd.value = doc; } catch (e) {}
+          g.pct = d.pct; g.vence = d.vence; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); guarda();
           if (d.vencida || d.usada) { toast(d.usada ? 'Este regalo ya se usó.' : 'Este regalo ya venció.'); g = null; guarda(); pintarTodo(); chip(); return; }
           precios(); pinta(); chip(); mostrar();
         }).catch(function () { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast('No pudimos abrir tu regalo. Revisa tu conexión e intenta otra vez.'); });
@@ -605,13 +603,15 @@
         else if (g.pct) return;
         else if (!state.cart.length) h = '<b class="t">🎁 Tienes una cajita sorpresa</b><span>Agrega tus prendas al carrito y ábrela aquí para descubrir tu descuento.</span>';
         else {
-          var dg = ''; try { dg = localStorage.getItem('lkDoc') || ''; } catch (e) {}
           h = '<b class="t">🎁 Tienes una cajita sorpresa de la Ciudad Leeds</b><span>Adentro hay un descuento de <b>10% a 50%</b> para toda tu compra. Ábrela cuando tu pedido ya esté listo: desde que la abres tienes pocos minutos para pagar.</span>' +
-            '<label>Tu cédula <small>(el regalo queda a tu nombre)</small><input id="lkRegaloDoc" inputmode="numeric" autocomplete="off" placeholder="Ej: 1144000000" value="' + esc(dg) + '"></label>' +
+            '<span>El regalo es para el mismo WhatsApp con el que jugaste: usa ese número en tu pedido.</span>' +
             '<button type="button" class="btn" id="lkRegaloAbrir">Abrir mi regalo</button>';
         }
         body.insertAdjacentHTML('afterbegin', '<div id="lkRegalo"' + (v ? ' class="on"' : '') + '>' + h + '</div>');
         var b = document.getElementById('lkRegaloAbrir'); if (b) b.onclick = function () { abrir(b); };
+        var ft = document.getElementById('f-tel'), nt = document.getElementById('lkRegaloTel');
+        if (nt && !v) nt.remove();
+        if (v && ft && !nt) ft.insertAdjacentHTML('afterend', '<small id="lkRegaloTel" style="font-weight:400;color:#1f7a3a">🎁 Para usar tu regalo escribe el mismo WhatsApp con el que jugaste' + (/^\d{3}$/.test(v.tf || '') ? ' (termina en ' + v.tf + ')' : '') + '.</small>');
         if (v && foot) {
           var tot = foot.querySelector('.sum.total'), a = ahorro();
           if (tot && a > 0) tot.insertAdjacentHTML('beforebegin', '<div class="sum" id="lkAhorro"><span>🎁 Ahorras con tu regalo (' + v.pct + '%)</span><span>−' + fmt(a) + '</span></div>');
@@ -639,10 +639,17 @@
       };
       return {
         tok: function () { var v = vivo(); return v ? v.tok : ''; },
+        // ¿El celular del pedido es el mismo WhatsApp con el que se jugó? (el servicio de pagos lo vuelve a revisar)
+        telBien: function (tel) {
+          var v = vivo(); if (!v || !/^\d{3}$/.test(v.tf || '')) return true;
+          return String(tel || '').replace(/\D/g, '').slice(-3) === v.tf;
+        },
+        tf: function () { var v = vivo(); return (v && v.tf) || ''; },
         pinta: pinta,
         // El servicio de pagos no aceptó el regalo
         rechazo: function (d) {
           aviso = (d && d.error) || '';
+          if (d && d.cupon === 'tel') { var ft = document.getElementById('f-tel'); if (ft) { ft.style.borderColor = '#c0392b'; try { ft.focus(); ft.scrollIntoView({ block: 'center' }); } catch (e) {} } }
           if (d && (d.cupon === 'vencido' || d.cupon === 'usado' || d.cupon === 'malo')) { g = null; guarda(); precios(); pintarTodo(); chip(); aviso += ' El carrito volvió al precio normal.'; }
         },
         aviso: function () { var a = aviso; aviso = ''; return a; },
@@ -662,7 +669,7 @@
           api('ver', { tok: g.tok }).then(function (d) {
             if (!g) return;
             if (d.__st === 404 || d.__st === 400 || d.usada || d.vencida) g = null;
-            else if (!d.error) { g.pct = d.pct || 0; g.vence = d.vence || 0; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; }
+            else if (!d.error) { g.pct = d.pct || 0; g.vence = d.vence || 0; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); }
             guarda(); precios(); chip(); try { pinta(); } catch (e) {}
           }).catch(function () {});
         }
@@ -672,7 +679,7 @@
     // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
     var firma = function (yo, args) {
       var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100), cupon = R.tok();
-      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) b.cupon = cupon; ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) { b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
         // El regalo ya no sirve (venció, se usó): se avisa y el carrito vuelve al precio normal
         if (!r.ok && cupon) return r.clone().json().then(function (d) { if (d && d.cupon) R.rechazo(d); return r; }, function () { return r; });
@@ -719,6 +726,13 @@
         return;
       }
       try { localStorage.setItem('lkCorreo', cv); } catch (e) {}
+      var ti = document.getElementById('f-tel');
+      if (ti && !R.telBien(ti.value)) {
+        toast('Tu regalo es del WhatsApp terminado en ' + R.tf() + '. Escribe ese número en «Celular» para usarlo.');
+        ti.style.borderColor = '#c0392b'; ti.focus(); try { ti.scrollIntoView({ block: 'center' }); } catch (e) {}
+        return;
+      }
+      if (ti) ti.style.borderColor = '';
       var self = this, args = arguments, btn = document.getElementById('payOnline');
       if (btn) btn.disabled = true;
       return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {

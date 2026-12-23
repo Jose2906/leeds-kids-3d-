@@ -4,13 +4,14 @@
 1. Entra a la ciudad (leedskids.com.co/ciudad) y busca 5 monedas doradas. Se ven en el mapa y con un rayo de luz.
 2. Al juntar las 5 escribe su WhatsApp y recibe una **cajita sorpresa** (cerrada).
 3. Elige sus prendas y pasa al carrito de la tienda.
-4. En el carrito escribe su cédula y **abre la cajita**: ahí ve su descuento, ya aplicado a toda la compra.
-5. Paga en línea antes de que se acabe el tiempo.
+4. En el carrito **abre la cajita** (ya no se pide cédula): ahí ve su descuento, ya aplicado a toda la compra.
+5. Paga en línea antes de que se acabe el tiempo. En el pedido debe ir **el mismo WhatsApp con el que jugó**; si escribe otro celular, el servicio de pagos no aplica el regalo y le dice en qué números termina el suyo.
 
 ## Reglas
 - Premios: 50 % (5 personas en total), 20 % (15 personas), 15 % (40 personas), 10 % (todas las demás).
 - Probabilidad en la primera jugada mientras haya cupo: 50 % → 2 de cada 100; 20 % → 8 de cada 100; 15 % → 20 de cada 100.
-- Máximo 2 jugadas por persona (por WhatsApp, por celular y por cédula). La segunda siempre es 10 %.
+- Máximo 2 jugadas por persona (por WhatsApp y por celular). La segunda siempre es 10 %.
+- El regalo queda amarrado al WhatsApp que jugó: solo se puede pagar con ese número como celular del pedido.
 - El descuento es sobre las prendas (no sobre el envío). El envío gratis se mira sobre el valor ya con descuento.
 - Dura 20 minutos el de 50 % y 30 minutos los demás, contados desde que se abre la cajita.
 - Solo vale pagando en línea. Una cajita sirve para una compra.
@@ -26,8 +27,8 @@
 - **App**: no cambia. La venta entra con el precio ya rebajado de cada prenda.
 
 ## Datos personales del juego (desde el 23 de diciembre de 2026)
-- **Cédula**: no se guarda. Solo queda su *huella* (columna `doch`): una marca que no se puede leer ni devolver al número.
-- **WhatsApp y conexión (IP)**: se guardan 30 días y luego se borran solos (columna `tel` queda vacía e `ip` sin dato). Del WhatsApp queda su huella (`telh`).
+- **Cédula**: el juego ya no la pide ni la guarda (la columna `doch` solo tiene huellas de las primeras pruebas).
+- **WhatsApp y conexión (IP)**: se guardan 30 días y luego se borran solos (columna `tel` queda vacía e `ip` sin dato). Del WhatsApp queda su *huella* (`telh`): una marca que no se puede leer ni devolver al número.
 - Las huellas son las que sostienen el límite de 2 jugadas para siempre, aunque el dato ya se haya borrado.
   Se calculan con una llave secreta del servicio (`HUELLA`). **Esa llave no se debe borrar ni cambiar**: si se cambia, todos podrían volver a jugar.
 - La limpieza corre sola todos los días a las 4:23 a. m. (tarea programada del worker) y también cuando alguien entra al juego.
