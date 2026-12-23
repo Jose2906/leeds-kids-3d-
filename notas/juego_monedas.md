@@ -42,4 +42,4 @@ Si ese archivo no responde, el bloque usa la versión de respaldo que trae escri
 - El interior de cada tienda solo se dibuja cuando la cámara está cerca (celular 38 m, tableta 46 m, computador 58 m).
 - La calidad automática va por escalones y no vuelve a subir a un escalón que ya le quedó pesado a ese equipo (antes subía y bajaba, y cada cambio daba un tirón). Si el equipo limita a 30 cuadros (ahorro de batería) no se baja la calidad.
 - Las fotos de las prendas se procesan de a una; los letreros flotantes ya no obligan a recalcular la pantalla en cada cuadro; en celulares y tabletas se quitó el desenfoque de fondo de letreros y botones.
-- El primer dibujo (el más pesado) se hace con el aviso de "Cargando", antes de mostrar el botón de entrar.
+- El primer dibujo se hace con el aviso de "Cargando", antes de mostrar el botón de entrar. Lo que aún no se ha visto se va preparando de a poquitos mientras se lee el aviso de entrada.

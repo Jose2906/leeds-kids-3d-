@@ -10,9 +10,12 @@ def R(a,b,n=1):
 R("const S=new THREE.Scene();","""const S=new THREE.Scene();
 /* Zonas: lo que hay dentro de cada tienda va en un grupo aparte que solo se dibuja de cerca (de lejos no se alcanza a ver y
    costaba casi la mitad del dibujo). ZN es la zona que se está construyendo. */
-let ZN=null,WARM=0;const ZONAS=[],S_add=S.add;S.add=function(...a){return ZN?ZN.add(...a):S_add.apply(S,a)};
+let ZN=null;const ZONAS=[],WQ=[],S_add=S.add;S.add=function(...a){return ZN?ZN.add(...a):S_add.apply(S,a)};
 function zona(o){const g=new THREE.Group();S_add.call(S,g);ZONAS.push({g,c:o.ctr});g.userData.zi=ZONAS.length-1;return g}
-const ZIN=(PHONE?38:TOUCH?46:58)**2,ZOUT=(PHONE?42:TOUCH?50:62)**2;""")
+const ZIN=(PHONE?38:TOUCH?46:58)**2,ZOUT=(PHONE?42:TOUCH?50:62)**2;
+function armaWQ(){if(LQ)return;const inZ=new Set(),ext=[];ZONAS.forEach(z=>z.g.traverse(o=>{if(o.isMesh||o.isPoints)inZ.add(o)}));
+ S.traverse(o=>{if((o.isMesh||o.isPoints)&&o.frustumCulled&&!inZ.has(o))ext.push(o)});for(let i=0;i<ext.length;i+=10)WQ.push(ext.slice(i,i+10));
+ ZONAS.forEach(z=>{const L=[];z.g.traverse(o=>{if((o.isMesh||o.isPoints)&&o.frustumCulled)L.push(o)});for(let i=0;i<Math.max(1,L.length);i+=30){const c=L.slice(i,i+30);c.z=z.g;WQ.push(c)}})}""")
 R("const GM={};const gm=k=>GM[k]||(GM[k]={p:[],n:[],u:[],i:[]});","const GM={};const gm=k0=>{const k=(ZN?ZN.userData.zi+'~':'')+k0;return GM[k]||(GM[k]={p:[],n:[],u:[],i:[]})};")
 R("{const k=g+'|'+m;(BK[k]||(BK[k]=[])).push(","{const k=(ZN?ZN.userData.zi+'~':'')+g+'|'+m;(BK[k]||(BK[k]=[])).push(")
 R("function flush(){for(const k in GM)gmesh(GM[k],k.slice(0,2)==='f_'?FMg(k.slice(2)):M[k]);for(const k in BK){const [g,m]=k.split('|'),a=BK[k],im=",
@@ -21,7 +24,11 @@ R("im.receiveShadow=!M[m].userData.nr;S.add(im)}","im.receiveShadow=!M[m].userDa
 R(" L('rug',0,b+.105,.6,"," ZN=zona(o);\n L('rug',0,b+.105,.6,")
 R("deco(o,L,b,w,d,h);SHOPS.push(o)}","deco(o,L,b,w,d,h);ZN=null;SHOPS.push(o)}")
 R(" if(QN===2)R.shadowMap.needsUpdate=(fr&1)===0;R.render(S,cam);",
-  " if(!WARM)for(const z of ZONAS){const dx=cam.position.x-z.c[0],dz=cam.position.z-z.c[1],d2=dx*dx+dz*dz,v=d2<(z.g.visible?ZOUT:ZIN);if(v!==z.g.visible){z.g.visible=v;if(v&&qEsp<2)qEsp=2}}\n if(QN===2)R.shadowMap.needsUpdate=(fr&1)===0;R.render(S,cam);")
+  """ for(const z of ZONAS){const dx=cam.position.x-z.c[0],dz=cam.position.z-z.c[1],d2=dx*dx+dz*dz,v=d2<(z.g.visible?ZOUT:ZIN);if(v!==z.g.visible){z.g.visible=v;if(v&&qEsp<2)qEsp=2}}
+ /* Preparación por partes: mientras se lee el aviso de entrada (o hay un panel abierto) se van subiendo a la tarjeta gráfica las piezas que
+    aún no se han visto, unas pocas por cuadro. Así no se alarga el "Cargando" y después no hay tirones al voltear o al llegar a una tienda. */
+ let wg=null;if(WQ.length&&(!playing||modal)&&fr%4===0){wg=WQ.shift();for(const o of wg)if(!(o.material&&o.material.userData&&o.material.userData.ph))o.frustumCulled=false;if(wg.z){wg.zv=wg.z.visible;wg.z.visible=true}if(qEsp<2)qEsp=2}
+ if(QN===2)R.shadowMap.needsUpdate=(fr&1)===0;R.render(S,cam);if(wg){for(const o of wg)o.frustumCulled=true;if(wg.z)wg.z.visible=wg.zv}""")
 
 # 2) Calidad automática por escalones, sin subir y bajar una y otra vez (cada cambio da un tirón)
 R("ft=0,fn=0,QN=0,qEsp=0;","ft=0,fn=0,f2=0,okN=0,NI=0,TOPE=0,QN=0,qEsp=3;")
@@ -45,7 +52,7 @@ R("const rd=(now-(frame.prev||now))/1000;frame.prev=now;if(rd>0&&rd<.25){ft+=rd;
   else if(a>1/48&&!tope30){okN=0;if(NI<ESC.length-1){TOPE=Math.max(TOPE,NI+1);falloT=Date.now();nivel(NI+1);qEsp=2;guardaQ()}}
   else if(a<1/57){if(++okN>=4&&NI>TOPE){okN=0;nivel(NI-1);qEsp=2;guardaQ()}}
   else okN=0}}""")
-R("window.__lkQ=()=>({pr,q:QN});","window.__lkQ=()=>({pr,q:QN,n:NI,tope:TOPE,esc:ESC,zonas:ZONAS.map(z=>z.g.visible?1:0).join('')});")
+R("window.__lkQ=()=>({pr,q:QN});","window.__lkQ=()=>({pr,q:QN,n:NI,tope:TOPE,esc:ESC,wq:WQ.length,zonas:ZONAS.map(z=>z.g.visible?1:0).join('')});")
 
 # 3) Fotos: se decodifican aparte y se procesan de a una (antes llegaban todas juntas y daban tirones al entrar)
 R("function ldImg(u){return new Promise((ok,no)=>{if(!u)return no(0);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(0);i.src=u})}",
@@ -66,8 +73,8 @@ R("const __INV=await(window.__lkInv||null);","const __FNT=(()=>{try{return Promi
 R("async function start(){try{await Promise.race([document.fonts.load('600 40px Outfit'),new Promise(r=>setTimeout(r,1500))])}catch(_){}","async function start(){try{await __FNT}catch(_){}")
 R(" hero.position.copy(PL.p);hero.rotation.y=PL.face;dayK=-1;$('#load').style.opacity=0;",
   """ hero.position.copy(PL.p);hero.rotation.y=PL.face;dayK=-1;
- /* primer dibujo con todo a la vista: deja subidas las piezas y compilados los materiales, y después caminar no da tirones */
- {const L=[];if(!LQ)S.traverse(o=>{if((o.isMesh||o.isPoints)&&o.frustumCulled){o.frustumCulled=false;L.push(o)}});WARM=1;try{frame(performance.now())}catch(_){}WARM=0;L.forEach(o=>{o.frustumCulled=true});await new Promise(r=>setTimeout(r,30))}
+ /* el primer dibujo (compila los materiales y sube lo que se ve) se hace antes de mostrar el botón */
+ try{frame(performance.now())}catch(_){}armaWQ();await new Promise(r=>setTimeout(r,30));
  $('#load').style.opacity=0;""")
 R("const enter=()=>{$('#intro').remove();playing=true;","const enter=()=>{$('#intro').remove();playing=true;qEsp=Math.max(qEsp,3);")
 
@@ -88,4 +95,8 @@ body.touch .wp{background:#0e1218ee}body.touch .bbox,body.touch #hint{background
 R("L('slat',0,b+.15,-d/2+.32,w-1.2,h-.5,.04,0);","{const zz=ZN;ZN=null;L('slat',0,b+.15,-d/2+.32,w-1.2,h-.5,.04,0);ZN=zz}",2)
 R("{const big=h>8,sw=big?9:5.6,[x,z]=o.W(0,-d/2+.37);","{const zz=ZN;ZN=null;const big=h>8,sw=big?9:5.6,[x,z]=o.W(0,-d/2+.37);")
 R("transparent:true,toneMapped:false,depthWrite:false}),x,b+(big?5.3:3.85),z,th,0);m.renderOrder=2}","transparent:true,toneMapped:false,depthWrite:false}),x,b+(big?5.3:3.85),z,th,0);m.renderOrder=2;ZN=zz}")
+
+# 8) Los cuadros con foto pendiente no se preparan por adelantado (se subiría el cartel de "Cargando foto" para borrarlo enseguida)
+R("const m=new THREE.MeshBasicMaterial({map:draw('Cargando foto…'),toneMapped:false});PHM[p.id]=m;","const m=new THREE.MeshBasicMaterial({map:draw('Cargando foto…'),toneMapped:false});m.userData.ph=1;PHM[p.id]=m;")
+R("m.needsUpdate=true;p.tex=1;subeT(t)","m.needsUpdate=true;p.tex=1;m.userData.ph=0;subeT(t)")
 open(dst,'w',encoding='utf8').write(s); print('ok',len(s))
