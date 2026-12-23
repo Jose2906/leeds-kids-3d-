@@ -83,8 +83,9 @@
     if (html) return listo(html);
     if (pidiendo) return;
     pidiendo = true;
-    fetch(BASE + 'index.html?v=' + V).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (s) {
-      html = s.replace('src="prendas.js"', 'src="' + BASE + 'prendas.js?v=' + V + '"');
+    // camisetas.html: el perchero con la camiseta en 3D (molde.js) y una tela por camiseta (carpeta telas/)
+    fetch(BASE + 'camisetas.html?v=' + V).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (s) {
+      html = s.replace('src="molde.js"', 'src="' + BASE + 'molde.js?v=' + V + '"');
       pidiendo = false; listo(html);
     }).catch(function () { pidiendo = false; });
   }

@@ -261,7 +261,9 @@ const kc=document.createElement('canvas');kc.width=kc.height=32;{const x=kc.getC
 const punto=new T.CanvasTexture(kc);punto.wrapS=punto.wrapT=T.RepeatWrapping;
 // telas: livianas en el perchero y en alta solo la que se abre, para no llenar la memoria del celular
 const afina=t=>{t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t};
-const foto=id=>new Promise((si,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>si(m);m.onerror=no;m.src=TELAS[id]});
+// si el servidor de archivos rechaza una tela, se pide directo a GitHub y, si tampoco, se reintenta
+const foto=id=>new Promise((si,no)=>{const u=TELAS[id],alt=u.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([^@]+)@([^/]+)\//,'https://raw.githubusercontent.com/$1/$2/');let n=0;const m=new Image();m.crossOrigin='anonymous';m.onload=()=>si(m);
+  m.onerror=()=>{if(alt!==u&&n++<2)setTimeout(()=>{m.src=n===1?alt:u+'?r=1'},600);else no()};m.src=u});
 const lisa=c=>{const k=document.createElement('canvas');k.width=k.height=4;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,4,4);return new T.CanvasTexture(k)};
 // gancho de madera
 const gs=new T.Shape(),pts=[];for(let i=0;i<=24;i++){const x=-.54+i*.045;pts.push([x,.1-.42*Math.pow(Math.abs(x)/.54,1.35)])}
