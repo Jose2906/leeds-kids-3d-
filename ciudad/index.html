@@ -941,9 +941,9 @@ function openProb(p){if(!p)return;if(!PIA_FRENTE.includes(p.id)){openProd(p);ret
    En los conjuntos que ya tienen avatar 360 (probador360/p360.js) la foto se cambia por el muñeco en 3D
    que se gira con el dedo; los demás siguen con fotos. Si el equipo no puede (sin WebGL2, o ya se cerró
    por memoria y está en modo liviano) quedan las fotos. Con ?p360=0 se apaga en ese navegador (?p360=1 lo vuelve a prender). */
-const P360=(()=>{try{const q=location.search;if(/[?&]p360=0\b/.test(q))localStorage.setItem('lkP360','0');else if(/[?&]p360=1\b/.test(q))localStorage.removeItem('lkP360');return localStorage.getItem('lkP360')!=='0'&&!LQ}catch(_){return !LQ}})();
+const P360=(()=>{try{const q=location.search;if(/[?&]p360=0\b/.test(q))localStorage.setItem('lkP360','0');else if(/[?&]p360=1\b/.test(q))localStorage.removeItem('lkP360');return localStorage.getItem('lkP360')!=='0'}catch(_){return true}})();
 let P3L=null;
-function P3load(){if(P3L)return P3L;window.LK360_LITE=PHONE;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@fe0da1c005e8689ecc5f887a8e85d9db0611a043/probador360/p360.js';s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
+function P3load(){if(P3L)return P3L;window.LK360_LITE=PHONE||LQ;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@6c226587a2235ad7e981a902e8dbfea0b76526b0/probador360/p360.js';s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
 function P3face(v){if(!PB)return;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v))}
 function P3show(p){if(!P360)return;if(!window.LK360){P3load().then(()=>{if(PB&&PB.p===p)P3show(p)}).catch(()=>{});return}
  const st=$('#pst');if(!st||!LK360.has(p.id)){LK360.off();return}
