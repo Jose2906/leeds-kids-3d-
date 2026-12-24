@@ -679,7 +679,11 @@
     // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
     var firma = function (yo, args) {
       var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100), cupon = R.tok();
-      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) { b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
+      // Con regalo también van los datos de envío: si el cliente los cambia después de tocar Pagar, el servicio de pagos avisa,
+      // porque la app se queda con los primeros. Van sin tildes, signos ni espacios para no avisar por un detalle; allá solo queda una huella.
+      var envio = '';
+      if (cupon) try { envio = [form.nombre, form.ciudad, form.dir, C.correo()].map(function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }).join('|'); } catch (e) {}
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) { if (envio.length > 3) b.env = envio; b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
         // El regalo ya no sirve (venció, se usó): se avisa y el carrito vuelve al precio normal
         if (!r.ok && cupon) return r.clone().json().then(function (d) { if (d && d.cupon) R.rechazo(d); return r; }, function () { return r; });
