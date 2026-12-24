@@ -8,9 +8,9 @@
 if(window.LK360)return;
 const SRC=(document.currentScript&&document.currentScript.src)||'';
 const BASE=SRC.replace(/[?#].*$/,'').replace(/[^\/]*$/,'');
-const AV='3';/* súbelo si cambian avatar.json, telas o sala, para que los celulares no usen la copia vieja */
+const AV='4';/* súbelo si cambian avatar.json, telas o sala, para que los celulares no usen la copia vieja */
 const url=f=>BASE+f+'?v='+AV;
-const KITS={everyday:{s:[.115,.115,.12,1]},airjumping:{h:.515},chasers:{g:2,p:[.45,.50,.22,.11]},staywild:{g:1,p:[.40,.36,.30,.22]},anton:{e:[.80,.09,.11,1]},brilliant:{}};
+const KITS={everyday:{s:[.115,.115,.12,1]},airjumping:{h:.515},chasers:{g:2,p:[.45,.50,.22,.11]},staywild:{g:1,p:[.40,.36,.30,.22]},anton:{e:[.80,.09,.11,1]},brilliant:{},human:{h:.57},yankees:{},lds:{},minecraft:{},nyclassic:{},dbzkame:{},amazingspider:{},yup:{},nyc:{}};
 const NO=[0,0,0,0],ONE=[0,0,1,1],rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mod=(a,b)=>((a%b)+b)%b;
 /* Ajuste de las telas al niño nuevo: k = cuánto se estira la tela (ancho, alto) en camiseta y pantaloneta; o = dónde cae el centro y el borde de arriba en el molde de las telas */
 const FIT=Object.assign({k0:[1,.845],k1:[1.12,.93],o0:[.037,.801],o1:[.012,.458],br:1.0},window.LK360_FIT||{});
@@ -43,7 +43,7 @@ precision highp float;in vec3 P,N,R,W;in vec2 T,Sd;out vec4 o;uniform sampler2D 
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 cloth(sampler2D t,float g,vec4 pr,vec4 sd,vec4 st,vec3 n,float lay,float slv,float hm){
  vec4 tt=(lay<1.||slv>.5)?uT0:uT1;vec2 oo=(lay<1.||slv>.5)?uO0:uO1;vec3 Q=vec3((P.x-tt.x)*tt.y+oo.x,(P.y-tt.z)*tt.w+oo.y,P.z*tt.y);
- if(slv>.5){float dx=P.x-tt.x;Q.x=.0275+sign(dx)*(.136+clamp((abs(dx)-.15)*.25,-.011,.011));Q.y=.697+clamp((P.y-tt.z+.13)*.25,-.011,.011);}else if(lay<1.){Q.y=max(Q.y,hm);Q.x=oo.x+clamp(Q.x-oo.x,-.124,.124);}
+ if(slv>.5){float dx=P.x-tt.x;Q.x=.0275+sign(dx)*(.136+clamp((abs(dx)-.15)*.25,-.011,.011));Q.y=.697+clamp((P.y-tt.z+.13)*.25,-.011,.011);}else if(lay<1.){Q.y=max(Q.y,hm);Q.x=oo.x+clamp(Q.x-oo.x,-.112,.112);}else Q.y=max(Q.y,.276);
  float z=Sd.x,e=abs(z),xf=Q.x,xb=Q.x,v=((.5-(Q.y-uS.y)*uS.z)*1248.-318.)/632.,k1=uS.z*1248./408.;
  vec2 F=clamp(vec2(176./408.+xf*k1,v),.006,.994),K=clamp(vec2(176./408.-xb*k1,v),.006,.994);
  float soft=1.+4.*smoothstep(.5,.18,e);vec2 gx=GX*soft,gy=GY*soft;
