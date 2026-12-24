@@ -1,0 +1,31 @@
+# adapta pr.js a la sala de la tienda (colores claros, luz neutra, tarima)
+import sys
+s=open('/home/user/leeds-kids-3d-/probador_nino/pr.js').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+r("background:#1A1140;color:#fff;font","background:#d6d6d5;color:#141414;font")
+r("background:linear-gradient(#1A1140cc,#1A114000)","background:linear-gradient(#eeeeede6,#eeeeed00)")
+r("text-shadow:0 1px 10px #1A1140,0 0 3px #1A1140","color:#141414;text-shadow:0 0 8px #eeeeed,0 0 3px #eeeeed")
+r("#lkr-x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16)!important","#lkr-x{width:44px;height:44px;border-radius:50%;color:#fff!important;background:#141414!important")
+r("background:rgba(26,17,64,.5)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)","background:rgba(255,255,255,.82)!important;box-shadow:inset 0 0 0 1px rgba(20,20,20,.14)")
+r("#lkr-vw button.on{background:#fff!important;color:#3d2a80!important}","#lkr-vw button.on{background:#141414!important;color:#fff!important}")
+r("background-color:#ece9f1!important","background-color:#fff!important"); r("overflow:hidden;opacity:.72;","overflow:hidden;opacity:.86;")
+r("box-shadow:0 0 0 2.5px #fff,0 0 0 5px #b78cff","box-shadow:0 0 0 2.5px #141414")
+r("background:linear-gradient(140deg,rgba(255,255,255,.2),rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),0 14px 34px -14px rgba(10,4,30,.8)","background:rgba(255,255,255,.93);box-shadow:0 14px 34px -16px rgba(20,20,20,.45)")
+r("box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);font-size:14.5px","box-shadow:inset 0 0 0 1px rgba(20,20,20,.28);font-size:14.5px")
+r("#lkr-sz button[aria-pressed=true]{background:#fff!important;color:#3d2a80!important}","#lkr-sz button[aria-pressed=true]{background:#141414!important;color:#fff!important}")
+r("border-radius:99px;background:#fff!important;color:#3d2a80!important;font-weight:600!important","border-radius:99px;background:#141414!important;color:#fff!important;font-weight:600!important")
+r("#lkr-add.off{background:none!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}","#lkr-add.off{background:none!important;color:#141414!important;box-shadow:inset 0 0 0 1.5px #141414}")
+r("background:#fff;color:#3d2a80;border-radius:99px;padding:10px 20px","background:#141414;color:#fff;border-radius:99px;padding:10px 20px")
+# lugar: niño y aro centrados; el encuadre deja ver la tarima completa
+r("CXR='-.0274'","CXR='0.'"); r("RING=py(0,CAM.R)","RING=py(-.10,.68)")
+r("$('#lkr-hint').style.top=","$('#lkr-hint').style.left=pic.x+w/2+'px';$('#lkr-hint').style.top=")
+# luz de la sala: blanca y suave
+r("L+=(vec3(.95,.45,1.25)*e*max(0.,-r.x)*.85+vec3(.5,.5,1.45)*e*max(0.,r.x)*.75)*(1.-.72*gW)","L+=vec3(1.,.97,.93)*e*abs(r.x)*.42*(1.-.72*gW)")
+r("vec3 L=vec3(.80,.775,.84)","vec3 L=vec3(.83,.82,.81)")
+r("L+=vec3(.55,.42,.75)*exp(-W.y*5.)*.55;","L+=vec3(.55,.53,.50)*exp(-W.y*9.)*.30;")
+r("vec3(.35,.18,.55)*pow(1.-nv,4.)","vec3(.30,.29,.28)*pow(1.-nv,4.)")
+r("al=.55*exp(-W.y*2.6);","al=.26*exp(-W.y*9.)*smoothstep(.085,.055,W.y);")
+r("+vec4(vec3(.05,.02,.12)*sh,sh)","+vec4(vec3(0.),sh)")
+open(sys.argv[1],'w').write(s)

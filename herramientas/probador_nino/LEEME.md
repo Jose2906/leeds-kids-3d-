@@ -27,3 +27,9 @@ y el visor la proyecta sobre el niño. `pintar_nino.py` queda como referencia de
 - `visor.py`   adapta `pr.js`.
 
 Antes de publicar: revisar fotos de todas las prendas de frente, espalda y medio lado.
+
+## Sala (fondo del probador)
+
+- `sala_ropa.py`   recorta las prendas que cuelgan en los percheros.
+- `sala.py`        arma la tienda en Blender y saca `room.jpg` (misma cámara del visor).
+- `sala_visor.py`  colores claros de la web, luz neutra y tarima en `pr.js` (se aplica una sola vez sobre la versión morada).
