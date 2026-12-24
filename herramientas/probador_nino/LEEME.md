@@ -13,3 +13,17 @@ Las rutas de trabajo están al principio de cada archivo.
 
 Prenda nueva: pintarla, copiarla a `probador_nino/piel/`, agregar su ID a `IDS` en `probador_nino/pr.js`
 y a `LKR_IDS` en `ciudad/index.html`, y rehacer `mini.webp`.
+
+## Versión actual (ropa en hojas planas, a máxima calidad)
+
+`piel/ID.webp` ya no es un mapa de la figura: es la prenda plana (frente, espalda, mangas y pantaloneta)
+y el visor la proyecta sobre el niño. `pintar_nino.py` queda como referencia de la versión anterior.
+
+- `cache.py`, `canon_hd.py`  bajan las fotos del catálogo y recortan cada prenda a un tamaño fijo.
+- `conf.py`    ajustes de cada prenda (dónde está el estampado, cuello, ribetes, manchas por borrar).
+- `hoja.py`    pinta las hojas: `python3 hoja.py ID...` o `python3 hoja.py todo k n`.
+- `cuerpo.py`  piel del niño y sombra de la tela (`cuerpo.webp`) y zonas de la ropa (`zonas.png`).
+- `lisa.py`    `lisa.json`: evita que los pliegues ondulen las letras.
+- `visor.py`   adapta `pr.js`.
+
+Antes de publicar: revisar fotos de todas las prendas de frente, espalda y medio lado.
