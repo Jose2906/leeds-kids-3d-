@@ -13,7 +13,7 @@ Lb=cv2.cvtColor(BASE,cv2.COLOR_BGR2LAB)[...,0].astype(np.float32)
 def _sombra():
     sh=np.ones(Lb.shape,np.float32)
     s=np.clip(Lb/np.percentile(Lb[TEE],88),.5,1.05); sh[TEE]=(1-.8*(1-s))[TEE]
-    g=cv2.GaussianBlur(Lb,(0,0),9); s=np.clip(g/np.percentile(g[PAN],70),.8,1.12); sh[PAN]=(1-.45*(1-s))[PAN]
+    g=cv2.GaussianBlur(Lb,(0,0),14); s=np.clip(g/np.percentile(g[PAN],60),.86,1.06); sh[PAN]=(1-.35*(1-s))[PAN]
     return sh
 SOMBRA=_sombra()
 _d,(JY,JX)=ndi.distance_transform_edt(~(~VAC|ROPA) if False else VAC,return_indices=True); CERCA=VAC&(_d<28)
