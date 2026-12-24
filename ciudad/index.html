@@ -914,7 +914,7 @@ function openSoon(o){openSheet(`<div class="tag" style="color:${o.ac}">${esc(o.s
    Fotos del muñeco con cada conjunto puesto (frente y espalda), hechas con IA a partir de las fotos de la tienda.
    Conjunto nuevo: sube <id>_frente.webp, <id>_espalda.webp y <id>_mini.webp a probador_ia/conjuntos_hd
    en GitHub y agrega el id en la lista de abajo. */
-const PIA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@1b3d3abdfa852dab6fd4029250f20e6402796f7b/probador_ia/conjuntos_hd/';
+const PIA='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@ede9528a1303c76cd98f2d84de7a9fd53ab3176c/probador_ia/nino/';
 const PIA_FRENTE=['everyday','human','yankees','lds','brilliant','staywild','airjumping','chasers','minecraft','anton','nyclassic','dbzkame','amazingspider','yup','nyc'];
 const PIA_ESPALDA=PIA_FRENTE.slice();
 const PIA_LIST=()=>CATALOGO.filter(p=>PIA_FRENTE.includes(p.id));
@@ -940,16 +940,25 @@ function openProb(p){if(!p)return;if(!PIA_FRENTE.includes(p.id)){openProd(p);ret
 /* ---------- Probador 360° ----------
    En los conjuntos que ya tienen avatar 360 (probador360/p360.js) la foto se cambia por el muñeco en 3D
    que se gira con el dedo; los demás siguen con fotos. Si el equipo no puede (sin WebGL2, o ya se cerró
-   por memoria y está en modo liviano) quedan las fotos. Con ?p360=0 se apaga en ese navegador (?p360=1 lo vuelve a prender). */
-const P360=(()=>{try{const q=location.search;if(/[?&]p360=0\b/.test(q))localStorage.setItem('lkP360','0');else if(/[?&]p360=1\b/.test(q))localStorage.removeItem('lkP360');return localStorage.getItem('lkP360')!=='0'}catch(_){return true}})();
+   por memoria y está en modo liviano) quedan las fotos. Con ?p360=0 se apaga en ese navegador; con ?p360=1 se prende
+   en ese navegador aunque esté en modo liviano (sirve para probar si un equipo aguanta). */
+/* Si el equipo se cerró con el muñeco 360° abierto (falta de memoria), en ese equipo quedan las fotos por 3 días. Con ?diag=1 el probador muestra en una esquina qué pasó con el 360°. */
+const P3DIAG=/[?&]diag=1\b/.test(location.search);
+const P360=(()=>{try{const q=location.search,now=Date.now();if(sessionStorage.getItem('lk360T')==='1'){sessionStorage.removeItem('lk360T');localStorage.setItem('lk360X',String(now))}
+ if(/[?&]p360=0\b/.test(q))localStorage.setItem('lkP360','0');else if(/[?&]p360=1\b/.test(q)){localStorage.setItem('lkP360','1');localStorage.removeItem('lk360X')}
+ const x=+localStorage.getItem('lk360X')||0,f=localStorage.getItem('lkP360');return f!=='0'&&!(x>1&&now-x<2592e5)&&(!LQ||f==='1')}catch(_){return !LQ}})();
+function P3t(on){try{if(on)sessionStorage.setItem('lk360T','1');else sessionStorage.removeItem('lk360T')}catch(_){}}
+addEventListener('pagehide',()=>P3t(0));document.addEventListener('visibilitychange',()=>{if(document.hidden)P3t(0);else if(window.LK360&&LK360.busy)P3t(1)});
+function P3d(t){if(!P3DIAG)return;const z=$('#prob');if(!z)return;let d=$('#p3d');if(!d){d=document.createElement('div');d.id='p3d';d.style.cssText='position:absolute;left:8px;bottom:8px;z-index:9;font:11px ui-monospace,monospace;background:rgba(0,0,0,.72);color:#fff;padding:4px 7px;border-radius:6px;pointer-events:none';z.appendChild(d)}d.textContent='360 '+t+' · '+(LQ?'liviano':'normal')+' · '+(PHONE?'cel':'grande')+' · '+P3V}
 let P3L=null;
-function P3load(){if(P3L)return P3L;window.LK360_LITE=PHONE||LQ;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@6c226587a2235ad7e981a902e8dbfea0b76526b0/probador360/p360.js';s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
+const P3H='6c226587a2235ad7e981a902e8dbfea0b76526b0',P3V=P3H.slice(0,7);
+function P3load(){if(P3L)return P3L;window.LK360_LITE=PHONE||LQ;P3L=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@'+P3H+'/probador360/p360.js';s.onload=ok;s.onerror=()=>{P3L=null;no()};document.head.appendChild(s)});return P3L}
 function P3face(v){if(!PB)return;PB.v=v;[...$('#pbv').children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v))}
-function P3show(p){if(!P360)return;if(!window.LK360){P3load().then(()=>{if(PB&&PB.p===p)P3show(p)}).catch(()=>{});return}
- const st=$('#pst');if(!st||!LK360.has(p.id)){LK360.off();return}
- LK360.show(st,p.id,{onFace:v=>{if(PB&&PB.p===p)P3face(v)},onReady:()=>{const h=$('#pbd .hint');if(h&&PB&&PB.p===p)h.textContent='Arrastra el muñeco para girarlo 360°. Usa las flechas o las miniaturas para ver otro conjunto.'}})}
+function P3show(p){if(!P360){P3d('apagado');return}if(!window.LK360){P3d('bajando');P3load().then(()=>{if(PB&&PB.p===p)P3show(p)}).catch(()=>P3d('no bajó'));return}
+ const st=$('#pst');if(!st||!LK360.has(p.id)){LK360.off();P3t(0);P3d('sin 360 en este conjunto');return}
+ P3t(1);P3d('cargando');const ok=LK360.show(st,p.id,{onFail:e=>{P3t(0);P3d('falló: '+String(e&&e.message||e).slice(0,60))},onFace:v=>{if(PB&&PB.p===p)P3face(v)},onReady:()=>{P3d('listo');const h=$('#pbd .hint');if(h&&PB&&PB.p===p)h.textContent='Arrastra el muñeco para girarlo 360°. Usa las flechas o las miniaturas para ver otro conjunto.'}});if(ok===false)P3t(0)}
 function P3view(v){if(!window.LK360||!LK360.busy||!PB)return false;P3face(v);return LK360.view(v)}
-function P3off(){if(window.LK360)LK360.off()}
+function P3off(){P3t(0);if(window.LK360)LK360.off()}
 function P3busy(){return !!(window.LK360&&LK360.busy)}
 function closeProb(){P3off();$('#prob').classList.remove('on');modal=false;document.body.classList.remove('modal');PB=null;cv.focus({preventScroll:true})}
 function probStep(d){if(!PB)return;const L=PIA_LIST(),i=L.indexOf(PB.p);probShow(L[(i+d+L.length)%L.length])}
