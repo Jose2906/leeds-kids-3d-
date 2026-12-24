@@ -59,3 +59,8 @@ Si ese archivo no responde, el bloque usa la versión de respaldo que trae escri
 El avatar ya no se pone la ropa (a José no le gustó cómo se veía). El botón «Ver cómo queda puesto» solo sale en las prendas que tienen
 fotos de frente y espalda en `probador_ia/conjuntos_hd` (lista `PIA_FRENTE`). Pendiente: rehacer esas fotos con un niño realista para todas
 las prendas (cuesta créditos de IA: se cotiza y José aprueba antes).
+
+## Revisión de los pedidos pagados (app versión 65, 24 de diciembre de 2026)
+- Antes de crear la venta de un pago de la página, la app le pregunta al servicio de pagos (`/verificar`) cuánto valen esas prendas, con envío y premio.
+- Si no cuadra: no crea la venta, marca el pedido como «revisar prendas» y manda un correo. Si el servicio no contesta, vuelve a intentar cada 5 minutos.
+- Los precios están solo en el worker (`PRECIOS`) y en la tienda y la ciudad: la app no hay que tocarla cuando cambien.
