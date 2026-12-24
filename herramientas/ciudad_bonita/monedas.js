@@ -64,7 +64,7 @@ const JUEGO=(()=>{
 
  /* paneles */
  function ganar(){if(caja)return lista();
-  openSheet(`<h2 id="shT">🎁 ¡Lo lograste!</h2><p>Encontraste las 5 monedas y ganaste una <b>cajita sorpresa</b>. Adentro hay un descuento de <b>10% a 50%</b> para toda tu compra.</p>
+  openSheet(`<h2 id="shT">🎁 ¡Lo lograste!</h2><p>Encontraste las 5 monedas y ganaste una <b>cajita sorpresa</b>. Adentro hay un descuento de <b>10% a 50%</b>. El de 50% vale para 2 prendas; los demás, para toda tu compra.</p>
   <label class="mlab">Escribe tu WhatsApp para guardar tu cajita<input id="mTel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567" maxlength="16"></label><p class="note" id="mErr" hidden></p>
   <div class="row"><button class="bt p" id="mOk">Guardar mi cajita</button></div>
   <p class="mut sm" style="margin-top:12px">Se puede jugar máximo 2 veces por persona. Al continuar autorizas a Leeds Kid's a guardar tu número y a escribirte por WhatsApp sobre tu regalo y sus promociones.</p>`);

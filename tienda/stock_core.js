@@ -482,13 +482,16 @@
   var COMPRA = {
     correo: function () { return correoCliente(); },
     // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
-    reserva: function (d, cart, form, byId, price) {
+    reserva: function (d, cart, form, byId, price, regalo) {
       if (!d || !d.reference || !cart || !cart.length) return;
       var items = [];
       for (var i = 0; i < cart.length; i++) {
         var l = cart[i], p = byId(l.id), nombre = p ? String(p[1]) : '';
         var pid = String(l.id).indexOf('inv-') === 0 ? String(l.id).slice(4) : invId(nombre);
-        items.push({ pid: pid, talla: String(l.size), cant: Number(l.qty) || 1, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
+        // Si el regalo solo cubre unas unidades, van en dos renglones: unas con descuento y otras a precio normal
+        var cant = Number(l.qty) || 1, con = regalo && regalo.por ? Math.min(cant, regalo.por[i] || 0) : 0;
+        if (con) items.push({ pid: pid, talla: String(l.size), cant: con, nombre: nombre, precio: regalo.mitad(l) });
+        if (cant > con) items.push({ pid: pid, talla: String(l.size), cant: cant - con, nombre: nombre, precio: p ? Number(price(p)) || 0 : 0 });
       }
       form = form || {};
       enviar({ a: 'reserva', ref: String(d.reference), cents: Number(d.amountInCents) || 0, items: items, correo: correoCliente(), doc: docCliente(),
@@ -538,8 +541,9 @@
       };
       // Pone (o quita) el descuento en los precios de la tienda. El precio normal queda tachado al lado.
       var precios = function () {
-        var v = vivo(), pct = v ? v.pct : 0, cambio = false;
-        if (!base) { if (!pct || !window.__lkPrecios) return; base = {}; for (var k in PRECIO) base[k] = PRECIO[k]; }
+        var v = vivo(), pct = v && !v.tope ? v.pct : 0, cambio = false;
+        if (topeAntes !== !!(v && v.tope)) { topeAntes = !topeAntes; cambio = true; }
+        if (!base) { if (!pct || !window.__lkPrecios) { if (cambio) pintarTodo(); return; } base = {}; for (var k in PRECIO) base[k] = PRECIO[k]; }
         for (var c in base) {
           var nuevo = Math.round(base[c] * (100 - pct) / 100);
           if (PRECIO[c] !== nuevo) { PRECIO[c] = nuevo; cambio = true; }
@@ -547,7 +551,48 @@
         }
         if (cambio) pintarTodo();
       };
+      // Premio que vale para un número limitado de prendas (el del 50 %: 2). Los precios de la tienda no cambian;
+      // el descuento va a las prendas de mayor precio del carrito, igual que lo calcula el servicio de pagos.
+      // Devuelve cuántas unidades de cada línea del carrito llevan descuento.
+      var topeAntes = false;
+      var conTope = function () {
+        var v = vivo(); if (!v || !v.tope) return null;
+        var us = [], por = state.cart.map(function () { return 0; });
+        state.cart.forEach(function (l, i) { var p = byId(l.id); if (p) for (var k = 0; k < l.qty; k++) us.push({ i: i, v: price(p) }); });
+        us.sort(function (a, b) { return b.v - a.v || a.i - b.i; }).slice(0, v.tope).forEach(function (u) { por[u.i]++; });
+        return por;
+      };
+      var mitad = function (l) { return Math.round(price(byId(l.id)) * (100 - g.pct) / 100); };
+      var menos = function () {
+        var por = conTope(); if (!por) return 0;
+        return Array.prototype.reduce.call(state.cart, function (t, l, i) { return por[i] ? t + (price(byId(l.id)) - mitad(l)) * por[i] : t; }, 0);
+      };
+      // La tienda suma el carrito con state.cart.reduce(…): cuando lo que suma es plata (y no unidades), se le resta el regalo.
+      // Así el subtotal, el envío, el total y los botones de pagar salen todos con el mismo valor.
+      var suma = function () {
+        var c = state.cart; if (!c || Object.prototype.hasOwnProperty.call(c, 'reduce')) return;
+        Object.defineProperty(c, 'reduce', { configurable: true, enumerable: false, writable: true, value: function (f, ini) {
+          var t = Array.prototype.reduce.call(this, f, ini);
+          if (ini !== 0 || !this.length || !vivo() || !g.tope) return t;
+          var una = f(0, { id: this[0].id, size: this[0].size, qty: 1 }, 0, this);
+          return una === price(byId(this[0].id)) ? t - menos() : t;
+        } });
+      };
+      // En el carrito, la prenda con regalo muestra su valor normal tachado y el nuevo
+      var lineas = function () {
+        var por = conTope(), v = vivo(); if (!por) return;
+        var ls = document.querySelectorAll('#cartBody .line');
+        if (ls.length !== por.length) return;
+        por.forEach(function (n, i) {
+          if (!n) return;
+          var l = state.cart[i], lleno = price(byId(l.id)) * l.qty, amt = ls[i].querySelector('.amt'), meta = ls[i].querySelector('.meta');
+          if (amt) amt.innerHTML = '<s style="font-weight:400;color:#777;font-size:.85em">' + fmt(lleno) + '</s><br>' + fmt(lleno - (price(byId(l.id)) - mitad(l)) * n);
+          if (meta) meta.insertAdjacentHTML('beforeend', '<br><b style="color:#1f7a3a">🎁 ' + v.pct + '%' + (l.qty > 1 ? ' en ' + n + ' de ' + l.qty : '') + '</b>');
+        });
+      };
+      var alcance = function (v) { return v.tope ? 'en ' + v.tope + ' prendas' : 'en toda tu compra'; };
       var ahorro = function () {
+        if (g && g.tope) return menos();
         if (!base || !vivo()) return 0;
         return state.cart.reduce(function (t, l) { var p = byId(l.id); return p ? t + (base[p[2]] - PRECIO[p[2]]) * l.qty : t; }, 0);
       };
@@ -576,7 +621,7 @@
         setTimeout(function () {
           var min = Math.round((v.vence - ya()) / 60000);
           o.querySelector('.caja').innerHTML = '<div class="pct">' + v.pct + '%</div><h3>¡Ganaste ' + v.pct + '% de descuento!</h3>' +
-            '<p>Ya está aplicado a <b>toda tu compra</b>.</p><p>⏳ Tienes <b>' + min + ' minutos</b> para pagar en línea. Después se pierde.</p>' +
+            '<p>' + (v.tope ? 'Vale para <b>' + v.tope + ' prendas</b> de tu carrito: las de mayor precio. Las demás van a precio normal.' : 'Ya está aplicado a <b>toda tu compra</b>.') + '</p><p>⏳ Tienes <b>' + min + ' minutos</b> para pagar en línea. Después se pierde.</p>' +
             '<button type="button" class="btn" id="lkRegaloOk">Usar mi regalo</button>';
           o.querySelector('#lkRegaloOk').onclick = function () { o.remove(); try { openCart(); } catch (e) {} };
         }, 1700);
@@ -586,7 +631,7 @@
         btn.disabled = true; btn.textContent = 'Abriendo…';
         api('abrir', { tok: g.tok }).then(function (d) {
           if (d.error) { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast(d.error); if (d.__st === 404) { g = null; guarda(); pinta(); chip(); } return; }
-          g.pct = d.pct; g.vence = d.vence; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); guarda();
+          g.pct = d.pct; g.tope = d.tope || 0; g.vence = d.vence; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); guarda();
           if (d.vencida || d.usada) { toast(d.usada ? 'Este regalo ya se usó.' : 'Este regalo ya venció.'); g = null; guarda(); pintarTodo(); chip(); return; }
           precios(); pinta(); chip(); mostrar();
         }).catch(function () { btn.disabled = false; btn.textContent = 'Abrir mi regalo'; toast('No pudimos abrir tu regalo. Revisa tu conexión e intenta otra vez.'); });
@@ -599,11 +644,11 @@
         if (!g || g.usada || body.querySelector('.paid-ok')) return;
         estilo();
         var v = vivo(), h;
-        if (v) h = '<b class="t">🎉 Tu regalo: ' + v.pct + '% de descuento en toda tu compra</b><span>Paga en línea antes de <span class="rj" id="lkRegaloT">' + reloj() + '</span> para no perderlo.</span>';
+        if (v) h = '<b class="t">🎉 Tu regalo: ' + v.pct + '% de descuento ' + alcance(v) + '</b>' + (v.tope ? '<span>Se aplica a las ' + v.tope + ' de mayor precio. Las demás van a precio normal.</span>' : '') + '<span>Paga en línea antes de <span class="rj" id="lkRegaloT">' + reloj() + '</span> para no perderlo.</span>';
         else if (g.pct) return;
         else if (!state.cart.length) h = '<b class="t">🎁 Tienes una cajita sorpresa</b><span>Agrega tus prendas al carrito y ábrela aquí para descubrir tu descuento.</span>';
         else {
-          h = '<b class="t">🎁 Tienes una cajita sorpresa de la Ciudad Leeds</b><span>Adentro hay un descuento de <b>10% a 50%</b> para toda tu compra. Ábrela cuando tu pedido ya esté listo: desde que la abres tienes pocos minutos para pagar.</span>' +
+          h = '<b class="t">🎁 Tienes una cajita sorpresa de la Ciudad Leeds</b><span>Adentro hay un descuento de <b>10% a 50%</b>. El de 50% vale para 2 prendas; los demás, para toda tu compra. Ábrela cuando tu pedido ya esté listo: desde que la abres tienes pocos minutos para pagar.</span>' +
             '<span>El regalo es para el mismo WhatsApp con el que jugaste: usa ese número en tu pedido.</span>' +
             '<button type="button" class="btn" id="lkRegaloAbrir">Abrir mi regalo</button>';
         }
@@ -614,7 +659,7 @@
         if (v && ft && !nt) ft.insertAdjacentHTML('afterend', '<small id="lkRegaloTel" style="font-weight:400;color:#1f7a3a">🎁 Para usar tu regalo escribe el mismo WhatsApp con el que jugaste' + (/^\d{3}$/.test(v.tf || '') ? ' (termina en ' + v.tf + ')' : '') + '.</small>');
         if (v && foot) {
           var tot = foot.querySelector('.sum.total'), a = ahorro();
-          if (tot && a > 0) tot.insertAdjacentHTML('beforebegin', '<div class="sum" id="lkAhorro"><span>🎁 Ahorras con tu regalo (' + v.pct + '%)</span><span>−' + fmt(a) + '</span></div>');
+          if (tot && a > 0) tot.insertAdjacentHTML('beforebegin', '<div class="sum" id="lkAhorro"><span>🎁 Ahorras' + (v.tope ? ' (' + v.pct + '% en ' + Math.min(v.tope, units()) + (units() > 1 ? ' prendas' : ' prenda') : ' con tu regalo (' + v.pct + '%') + ')</span><span style="white-space:nowrap">−' + fmt(a) + '</span></div>');
           // El regalo solo vale pagando en línea: se esconden los botones de pedir por WhatsApp
           ['cartWA', 'sendWA'].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = 'none'; });
         }
@@ -646,6 +691,9 @@
         },
         tf: function () { var v = vivo(); return (v && v.tf) || ''; },
         pinta: pinta,
+        suma: suma, lineas: lineas, menos: menos,
+        // Foto del regalo en el momento de pagar (por si el tiempo se acaba mientras se abre el pago)
+        reparto: function () { var por = conTope(), pct = g && g.pct; return por && { por: por, mitad: function (l) { return Math.round(price(byId(l.id)) * (100 - pct) / 100); } }; },
         // El servicio de pagos no aceptó el regalo
         rechazo: function (d) {
           aviso = (d && d.error) || '';
@@ -669,7 +717,7 @@
           api('ver', { tok: g.tok }).then(function (d) {
             if (!g) return;
             if (d.__st === 404 || d.__st === 400 || d.usada || d.vencida) g = null;
-            else if (!d.error) { g.pct = d.pct || 0; g.vence = d.vence || 0; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); }
+            else if (!d.error) { g.pct = d.pct || 0; g.tope = d.tope || 0; g.vence = d.vence || 0; g.dif = d.ahora - Date.now(); g.usada = !!d.usada; if (d.tf) g.tf = String(d.tf); }
             guarda(); precios(); chip(); try { pinta(); } catch (e) {}
           }).catch(function () {});
         }
@@ -678,6 +726,7 @@
     // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
     // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
     var firma = function (yo, args) {
+      try { R.suma(); } catch (e) {}
       var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100), cupon = R.tok();
       // Con regalo también van los datos de envío: si el cliente los cambia después de tocar Pagar, el servicio de pagos avisa,
       // porque la app se queda con los primeros. Van sin tildes, signos ni espacios para no avisar por un detalle; allá solo queda una huella.
@@ -694,10 +743,11 @@
       });
     };
     window.fetch = function (u) {
+      var reparto = null; try { reparto = R.reparto(); } catch (e) {}
       var pr = String(u && u.url || u) === FIRMA_URL ? firma(this, arguments) : f0.apply(this, arguments);
       try {
         if (String(u && u.url || u) === FIRMA_URL) pr.then(function (r) { return r.clone().json(); })
-          .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price); }).catch(function () {});
+          .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price, reparto); }).catch(function () {});
       } catch (e) {}
       return pr;
     };
@@ -719,8 +769,14 @@
       i.addEventListener('input', function () { try { localStorage.setItem('lkCorreo', i.value.trim().toLowerCase()); } catch (e) {} i.style.borderColor = ''; });
     };
     var rc0 = renderCart;
-    renderCart = function () { var r = rc0.apply(this, arguments); try { ponCorreo(); } catch (e) {} try { R.pinta(); } catch (e) {} return r; };
+    renderCart = function () { try { R.suma(); } catch (e) {} var r = rc0.apply(this, arguments); try { R.lineas(); } catch (e) {} try { ponCorreo(); } catch (e) {} try { R.pinta(); } catch (e) {} return r; };
     try { ponCorreo(); } catch (e) {}
+    var om0 = orderMessage;
+    orderMessage = function () {
+      try { R.suma(); } catch (e) {}
+      var m = om0.apply(this, arguments), a = 0; try { a = R.menos(); } catch (e) {}
+      return a ? m.replace('\nSubtotal:', '\nRegalo Ciudad Leeds: −' + fmt(a) + '\nSubtotal:') : m;
+    };
     var op = openPay;
     openPay = function (total) {
       var ci = document.getElementById('f-correo'), cv = ci ? ci.value.trim().toLowerCase() : C.correo();

@@ -4,7 +4,7 @@
 1. Entra a la ciudad (leedskids.com.co/ciudad) y busca 5 monedas doradas. Se ven en el mapa y con un rayo de luz.
 2. Al juntar las 5 escribe su WhatsApp y recibe una **cajita sorpresa** (cerrada).
 3. Elige sus prendas y pasa al carrito de la tienda.
-4. En el carrito **abre la cajita** (ya no se pide cédula): ahí ve su descuento, ya aplicado a toda la compra.
+4. En el carrito **abre la cajita** (ya no se pide cédula): ahí ve su descuento, ya aplicado.
 5. Paga en línea antes de que se acabe el tiempo. En el pedido debe ir **el mismo WhatsApp con el que jugó**; si escribe otro celular, el servicio de pagos no aplica el regalo y le dice en qué números termina el suyo.
 
 ## Reglas
@@ -12,6 +12,7 @@
 - Probabilidad en la primera jugada mientras haya cupo: 50 % → 2 de cada 100; 20 % → 8 de cada 100; 15 % → 20 de cada 100.
 - Máximo 2 jugadas por persona (por WhatsApp y por celular). La segunda siempre es 10 %.
 - El regalo queda amarrado al WhatsApp que jugó: solo se puede pagar con ese número como celular del pedido.
+- El de 50 % vale para **2 prendas** del carrito: las de mayor precio (máximo $127.900 de descuento). Las demás van a precio normal. Los otros premios valen para toda la compra. El tope está en el worker (`TOPE_PRENDAS`); la tienda lo recibe de ahí.
 - El descuento es sobre las prendas (no sobre el envío). El envío gratis se mira sobre el valor ya con descuento.
 - Dura 20 minutos el de 50 % y 30 minutos los demás, contados desde que se abre la cajita.
 - Solo vale pagando en línea. Una cajita sirve para una compra.
