@@ -64,3 +64,10 @@ las prendas (cuesta créditos de IA: se cotiza y José aprueba antes).
 - Antes de crear la venta de un pago de la página, la app le pregunta al servicio de pagos (`/verificar`) cuánto valen esas prendas, con envío y premio.
 - Si no cuadra: no crea la venta, marca el pedido como «revisar prendas» y manda un correo. Si el servicio no contesta, vuelve a intentar cada 5 minutos.
 - Los precios están solo en el worker (`PRECIOS`) y en la tienda y la ciudad: la app no hay que tocarla cuando cambien.
+
+## Seguridad (28 dic 2026)
+- Servicio de pagos: 40 cajitas por conexión al día (antes 200) y en IPv6 se cuenta la red /64. Publicado.
+- App 67 (`notas/instalador_seguridad.gs`, falta instalar): los números de pago que Wompi no reconoce se preguntan cada vez
+  más espaciado y máximo 60 por vuelta. No se descarta ninguno: Wompi contestó 404 para un pago real de dos días antes.
+- La columna F de las filas `tx` de `pedidosweb` guarda «no aparece N fecha»: no borrarla ni usarla para otra cosa.
+- Pendiente en el DNS: SPF y DMARC (el dominio no manda correos).
