@@ -481,6 +481,16 @@
   }
   var COMPRA = {
     correo: function () { return correoCliente(); },
+    // Permiso de cookies y marcas que deja el píxel de Meta (_fbp, _fbc). El servicio de pagos las usa para contarle a Meta
+    // la compra ya aprobada, con el mismo número que usa el píxel. Sin permiso solo va { si: 0 }.
+    meta: function () {
+      try {
+        if (!window.__lkConsent || !window.__lkConsent()) return { si: 0 };
+        var ck = function (n) { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
+        var fbc = ck('_fbc'), cl = new URLSearchParams(location.search).get('fbclid');
+        return { si: 1, fbp: ck('_fbp'), fbc: fbc || (cl ? 'fb.1.' + Date.now() + '.' + cl : '') };
+      } catch (e) { return { si: 0 }; }
+    },
     // Lo que lleva el pedido, con el id del inventario de cada prenda, atado a la referencia del pago
     reserva: function (d, cart, form, byId, price, regalo) {
       if (!d || !d.reference || !cart || !cart.length) return;
@@ -703,7 +713,8 @@
         aviso: function () { var a = aviso; aviso = ''; return a; },
         // Se le cuenta al servicio de pagos cómo terminó el pago; si fue aprobado, el regalo queda gastado
         pago: function (t) {
-          api('pago', { tx: String(t.id) }).catch(function () {});
+          var mt; try { mt = C.meta(); } catch (e) {}
+          api('pago', { tx: String(t.id), meta: mt }).catch(function () {});
           if (t.status === 'APPROVED' && g) { g = null; guarda(); precios(); chip(); }
         },
         inicio: function (TOP) {
@@ -732,7 +743,7 @@
       // porque la app se queda con los primeros. Van sin tildes, signos ni espacios para no avisar por un detalle; allá solo queda una huella.
       var envio = '';
       if (cupon) try { envio = [form.nombre, form.ciudad, form.dir, C.correo()].map(function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }).join('|'); } catch (e) {}
-      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; if (cupon) { if (envio.length > 3) b.env = envio; b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; try { b.meta = C.meta(); } catch (e) {} if (cupon) { if (envio.length > 3) b.env = envio; b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
         // El regalo ya no sirve (venció, se usó): se avisa y el carrito vuelve al precio normal
         if (!r.ok && cupon) return r.clone().json().then(function (d) { if (d && d.cupon) R.rechazo(d); return r; }, function () { return r; });
