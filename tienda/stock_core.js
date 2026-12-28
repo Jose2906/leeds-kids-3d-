@@ -517,7 +517,7 @@
           var p = byId(l.id); if (!p) return;
           var k = p[1] + '|' + l.size; pide[k] = (pide[k] || 0) + (Number(l.qty) || 1);
           var inf = info(p[1]);
-          if (inf && (inf.u[String(l.size)] || 0) < pide[k]) falta.push(p[1] + ' talla ' + l.size);
+          if (inf && (inf.u[String(l.size)] || 0) < pide[k]) { var hay = inf.u[String(l.size)] || 0; falta.push(p[1] + ' talla ' + l.size + (hay > 0 ? ' (solo queda' + (hay > 1 ? 'n ' : ' ') + hay + ')' : ' (agotada)')); }
         });
         pedir();
         return falta;
@@ -762,6 +762,23 @@
       } catch (e) {}
       return pr;
     };
+    // Si falta un dato (o el celular está incompleto) se dice cuál y se lleva al cliente a ese campo. En el celular
+    // el aviso de la tienda quedaba escondido debajo de los botones y parecía que "Pagar" no hacía nada.
+    var DATOS = [['f-nombre', 'Escribe tu nombre completo.'], ['f-tel', 'Escribe un celular de 10 números.'],
+      ['f-ciudad', 'Escribe tu ciudad.'], ['f-dir', 'Escribe tu dirección y barrio.']];
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('#payOnline,#sendWA'); if (!b) return;
+      for (var i = 0; i < DATOS.length; i++) {
+        var c = document.getElementById(DATOS[i][0]); if (!c) continue;
+        var v = c.value.trim(), n = v.replace(/\D/g, '').replace(/^57(?=\d{10}$)/, '');
+        if (c.id === 'f-tel' ? n.length === 10 : v) { c.style.borderColor = ''; continue; }
+        e.preventDefault(); e.stopPropagation();
+        toast(DATOS[i][1]); c.style.borderColor = '#c0392b';
+        c.addEventListener('input', function () { this.style.borderColor = ''; }, { once: true });
+        try { c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'center' }); } catch (x) {}
+        return;
+      }
+    }, true);
     // Antes de abrir el pago: ¿siguen disponibles las tallas del carrito?
     // Campo "Correo" en el formulario (ahí le llegan la confirmación y la guía)
     var RE_C = /^[^@\s*]+@[^@\s*]+\.[^@\s*]+$/;
@@ -808,7 +825,7 @@
       if (btn) btn.disabled = true;
       return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {
         if (btn) btn.disabled = false;
-        if (falta && falta.length) { toast('Lo sentimos, ya se agotó: ' + falta.join(', ') + '. Quítalo del carrito para poder pagar.'); return; }
+        if (falta && falta.length) { toast('No hay suficientes unidades: ' + falta.join(', ') + '. Cámbialo en el carrito para poder pagar.'); return; }
         return op.apply(self, args);
       });
     };
