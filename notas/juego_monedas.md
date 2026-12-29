@@ -71,3 +71,11 @@ las prendas (cuesta créditos de IA: se cotiza y José aprueba antes).
   más espaciado y máximo 60 por vuelta. No se descarta ninguno: Wompi contestó 404 para un pago real de dos días antes.
 - La columna F de las filas `tx` de `pedidosweb` guarda «no aparece N fecha»: no borrarla ni usarla para otra cosa.
 - Pendiente en el DNS: SPF y DMARC (el dominio no manda correos).
+
+## Bienvenida y CRM (publicado el 29 dic 2026)
+- `tienda/club.js`: mensaje de bienvenida (nombre, correo, celular) y barra de arriba. Lo carga `tienda/legal.js`. Si se cierra sin llenar, vuelve a los 3 días; a quien ya dejó datos no le sale otra vez en ese navegador.
+- Ciudad: las monedas se activan después del registro o al entrar con el enlace del correo.
+- El registro se guarda en el servicio de pagos y la app lo recoge cada 5 minutos (archivo `Club` de la app): manda el correo y crea la tarjeta en «Visitó la página web».
+- Pipeline de GoHighLevel: «Ventas web Leeds Kid's». Etapas: Visitó la página web, Pago iniciado, No terminó de pagar, Compró, Enviado, Entregado. Los pedidos los mueve el archivo `pipeline` de la app cada 10 minutos, usando la misma tarjeta.
+- Correos de GoHighLevel: «Leeds web 1 - No termino de pagar» publicado; «Leeds web 2 - Entregado» en borrador, porque la app ya manda ese correo.
+- Probado con un registro real: datos, correo y enlace a la ciudad. Falta ver una venta pagada real llegar a «Compró».
