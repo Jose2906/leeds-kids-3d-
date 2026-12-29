@@ -38,12 +38,12 @@
     ['datos', 'Tratamiento de datos personales',
       '<p><b>Responsable:</b> Diana Catalina Franklin Hoyos (Leeds Kid\'s), NIT 41.959.858-8, Calle 13 # 6-85, Cali. ' + CORREO + '.</p>' +
       '<h4>Qué datos pedimos</h4><p>Nombre, celular, correo, ciudad, dirección y, si quieres factura a tu nombre, tu cédula. Los datos de tu tarjeta o banco los recibe la pasarela de pagos; nosotros no los vemos ni los guardamos.</p>' +
-      '<p>Si juegas a las 5 monedas de la Ciudad Leeds, te pedimos tu número de WhatsApp y anotamos el equipo y la conexión desde donde juegas. El regalo se usa con ese mismo WhatsApp en tu pedido.</p>' +
-      '<h4>Para qué los usamos</h4><ul><li>Procesar tu pago y entregar tu pedido.</li><li>Hacer tu factura.</li><li>Avisarte cómo va tu pedido.</li><li>Atender cambios, garantías y reclamos.</li><li>Entregar tu regalo del juego de las monedas y cuidar que cada persona juegue máximo 2 veces.</li></ul>' +
+      '<p>Para habilitarte el juego de las 5 monedas de la Ciudad Leeds te pedimos nombre, correo y celular. Al jugar anotamos también el equipo y la conexión desde donde juegas. El regalo se usa con ese mismo WhatsApp en tu pedido.</p>' +
+      '<h4>Para qué los usamos</h4><ul><li>Procesar tu pago y entregar tu pedido.</li><li>Hacer tu factura.</li><li>Avisarte cómo va tu pedido.</li><li>Atender cambios, garantías y reclamos.</li><li>Habilitarte el juego y mandarte los pasos al correo.</li><li>Escribirte sobre promociones, si lo autorizaste. Puedes pedir que no te escribamos más cuando quieras.</li><li>Ayudarte a terminar tu compra si abriste el pago.</li><li>Entregar tu regalo del juego de las monedas y cuidar que cada persona juegue máximo 2 veces.</li></ul>' +
       '<h4>Con quién los compartimos</h4><p>Solo con quienes nos ayudan a cumplir tu pedido: Wompi (pagos), la transportadora, Siigo y la DIAN (facturación) y los proveedores de tecnología de la tienda, que pueden guardar la información fuera de Colombia. Si aceptas las cookies de publicidad, Meta (Facebook e Instagram) recibe datos de tu visita. No vendemos tus datos.</p>' +
       '<h4>Tus derechos</h4><p>Puedes conocer, actualizar, corregir o pedir que borremos tus datos, pedir prueba de tu autorización y retirarla cuando quieras. Escríbenos a ' + CORREO + '. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. También puedes presentar una queja ante la Superintendencia de Industria y Comercio.</p>' +
       '<p>Las compras las deben hacer personas mayores de edad. No pedimos datos de niños.</p><p>Guardamos tus datos mientras sean necesarios para estos fines y por el tiempo que exija la ley.</p>' +
-      '<p><b>Datos del juego:</b> tu WhatsApp y tu conexión se borran a los 30 días. Después solo queda una huella que no permite leer ni recuperar el número; se conserva para que nadie juegue más de 2 veces.</p>' +
+      '<p><b>Datos del juego:</b> en el servicio del juego, tus datos y tu conexión se borran a los 30 días. Tu nombre, celular y correo quedan en nuestra lista de clientes hasta que pidas borrarlos. Del juego solo queda una huella que no permite leer ni recuperar el número; se conserva para que nadie juegue más de 2 veces.</p>' +
       '<p>Vigente desde diciembre de 2026.</p>'],
     ['cookies', 'Cookies',
       '<p>Son datos pequeños que la página guarda en tu celular o computador.</p><h4>Necesarias</h4><p>Hacen funcionar la tienda: guardan tu carrito, tu correo y tu cédula para no pedirlos otra vez, y el pago en curso.</p>' +
@@ -126,4 +126,12 @@
     poner(document);
   }
   mira(); setInterval(mira, 1000);
+
+  // Mensaje de bienvenida y barra del juego (club.js, en la misma carpeta que este archivo)
+  var yo = document.querySelector('script[src*="/tienda/legal.js"]');
+  if (!document.querySelector('script[src*="/tienda/club.js"]')) {
+    var sc = document.createElement('script'); sc.async = true;
+    sc.src = yo ? yo.src.replace(/legal\.js.*$/, 'club.js') : 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@main/tienda/club.js';
+    document.head.appendChild(sc);
+  }
 })();
