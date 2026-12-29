@@ -103,9 +103,6 @@
     if (qc && ya()) return jugar();
     var n = 0, iv = setInterval(function () { n = toca() ? n + 1 : 0; if (n >= 3) { clearInterval(iv); pedir(); } }, 500);
   }
-  window.__lkClub = {
-    // La persona abrió el pago con sus datos: queda anotada como "a punto de comprar" (si paga, la app la pasa a "Compró")
-    casi: function (o) { try { manda('casi', o).catch(function () {}); } catch (e) {} }
-  };
+  window.__lkClub = 1;
   mira(); setInterval(mira, 1000);
 })();

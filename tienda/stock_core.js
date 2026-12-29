@@ -758,9 +758,7 @@
       var pr = String(u && u.url || u) === FIRMA_URL ? firma(this, arguments) : f0.apply(this, arguments);
       try {
         if (String(u && u.url || u) === FIRMA_URL) pr.then(function (r) { return r.clone().json(); })
-          .then(function (d) { if (!d || !d.reference || !d.signature) return; C.reserva(d, state.cart, form, byId, price, reparto);
-            // Se anota como "a punto de comprar" (tienda/club.js); si termina el pago, la app la pasa a "Compró"
-            try { var kl = window.__lkClub || window.parent.__lkClub; if (kl) kl.casi({ nombre: form.nombre, tel: form.tel, ciudad: form.ciudad, correo: C.correo(), ref: d.reference, valor: Math.round(d.amountInCents / 100) }); } catch (e) {} }).catch(function () {});
+          .then(function (d) { if (d && d.reference && d.signature) C.reserva(d, state.cart, form, byId, price, reparto); }).catch(function () {});
       } catch (e) {}
       return pr;
     };
