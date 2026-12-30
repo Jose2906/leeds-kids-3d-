@@ -9,9 +9,19 @@
   var CLAVE = 'lkCookies', memoria = '';
   function lee() { try { return localStorage.getItem(CLAVE) || memoria; } catch (e) { return memoria; } }
   function guarda(v) {
-    memoria = v; try { localStorage.setItem(CLAVE, v); } catch (e) {}
+    memoria = v; try { localStorage.setItem(CLAVE, v); sessionStorage.setItem(VISITA, Date.now()); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent('lk-consent', { detail: v })); } catch (e) {}
   }
+  // El aviso sale en cada visita: al abrir la tienda, o al volver después de 30 minutos. Mientras la persona no cambie
+  // su respuesta vale la última que dio. No sale al volver de pagar (?id=…), para no tapar la confirmación de la compra.
+  var VISITA = 'lkVisita', MEDIA_HORA = 18e5, visitaNueva = (function () {
+    try {
+      // La tienda borra el ?id= de la dirección apenas lo lee: se mira con cuál se abrió la página
+      var nav = performance.getEntriesByType('navigation')[0], entro = location.search + ' ' + (nav ? nav.name : '');
+      var u = +sessionStorage.getItem(VISITA) || 0; sessionStorage.setItem(VISITA, Date.now());
+      return Date.now() - u > MEDIA_HORA && !/[?&]id=/.test(entro);
+    } catch (e) { return false; }
+  })();
   window.__lkConsent = function () { return lee() === 'todas'; };
 
   var CORREO = '<a href="mailto:leedstienda@gmail.com">leedstienda@gmail.com</a>';
@@ -85,7 +95,8 @@
     f.parentNode.removeChild(f); try { f.__antes && f.__antes.focus({ preventScroll: true }); } catch (e) {}
   }
   function aviso(doc, otra) {
-    if (doc.getElementById('lklCk') || (!otra && lee())) return;
+    if (doc.getElementById('lklCk') || (!otra && lee() && !visitaNueva)) return;
+    visitaNueva = false;
     // Aviso en el centro de la pantalla, con la tienda borrosa detrás, hasta que la persona elige
     var c = doc.createElement('section'); c.className = 'lkl-ck'; c.id = 'lklCk'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', 'Aviso de cookies');
     c.innerHTML = '<div class="lkl-ck-caja"><h3>Bienvenido a Leeds Kid\'s</h3>' +
