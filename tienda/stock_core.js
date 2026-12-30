@@ -736,15 +736,54 @@
     })();
     // Cuando la tienda pide la firma del pago, se anota qué lleva el pedido con esa referencia
     // Se manda la lista de precios que muestra la página, y si el valor no es el del carrito no se cobra.
+    // Marca al azar de este navegador: el servicio de pagos aparta las prendas mientras se paga, y con ella sabe que
+    // quien vuelve atrás y toca Pagar otra vez es la misma persona. No lleva ningún dato del cliente.
+    var quien = function () {
+      var k = 'lk-quien', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) {}
+      if (!/^[a-f0-9]{32}$/.test(v)) {
+        v = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        try { localStorage.setItem(k, v); } catch (e) {}
+      }
+      return v;
+    };
+    // El servicio de pagos dice qué prenda ya no alcanza, o cuál está apartada por otro pago
+    var motivo = '';
+    // Aviso de varias líneas: arriba y a lo ancho, para que no tape los botones de pagar; dura 8 segundos
+    var avisoLargo = function (m) {
+      toast(m);
+      try {
+        var t = document.getElementById('toast');
+        t.style.cssText = 'top:14px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));max-width:none;box-sizing:border-box;border-radius:14px;padding:14px 16px;line-height:1.4;text-align:left';
+        t.setAttribute('role', 'alert');
+        clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; t.style.cssText = ''; }, 8000);
+      } catch (e) {}
+    };
+    var toast0 = toast;
+    toast = function () { try { document.getElementById('toast').style.cssText = ''; } catch (e) {} return toast0.apply(this, arguments); };
+    var faltantes = function (d) {
+      var ns = d.falta.map(function (f) {
+        var p = byId(f.id);
+        return (p ? p[1] : 'Una prenda') + ' talla ' + f.size + (f.hay > 0 ? ' (queda' + (f.hay > 1 ? 'n ' : ' ') + f.hay + ')' : d.espera ? '' : ' (agotada)');
+      }).join(', ');
+      return d.espera ? 'Otra persona está pagando ahora: ' + ns + '. Intenta de nuevo en unos minutos o cámbialo en el carrito.'
+        : 'No hay suficientes unidades: ' + ns + '. Cámbialo en el carrito para poder pagar.';
+    };
     var firma = function (yo, args) {
+      motivo = '';
       try { R.suma(); } catch (e) {}
       var ini = args[1], debe = Math.round((subtotal() + shipping()) * 100), cupon = R.tok();
       // Con regalo también van los datos de envío: si el cliente los cambia después de tocar Pagar, el servicio de pagos avisa,
       // porque la app se queda con los primeros. Van sin tildes, signos ni espacios para no avisar por un detalle; allá solo queda una huella.
       var envio = '';
       if (cupon) try { envio = [form.nombre, form.ciudad, form.dir, C.correo()].map(function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }).join('|'); } catch (e) {}
-      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; try { b.meta = C.meta(); } catch (e) {} if (cupon) { if (envio.length > 3) b.env = envio; b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
+      try { var b = JSON.parse(ini.body); b.lista = window.__lkPrecios || 1; try { b.quien = quien(); } catch (e) {} try { b.meta = C.meta(); } catch (e) {} if (cupon) { if (envio.length > 3) b.env = envio; b.cupon = cupon; b.tel = String((document.getElementById('f-tel') || {}).value || (typeof form === 'object' && form && form.tel) || ''); } ini = Object.assign({}, ini, { body: JSON.stringify(b) }); } catch (e) {}
       return f0.call(yo, args[0], ini).then(function (r) {
+        if (r.status === 409 || r.status === 429) return r.clone().json().then(function (d) {
+          if (d && Array.isArray(d.falta) && d.falta.length) { motivo = faltantes(d); }
+          else if (r.status === 429 && d && d.error) motivo = String(d.error);
+          else if (cupon && d && d.cupon) R.rechazo(d);
+          return r;
+        }, function () { return r; });
         // El regalo ya no sirve (venció, se usó): se avisa y el carrito vuelve al precio normal
         if (!r.ok && cupon) return r.clone().json().then(function (d) { if (d && d.cupon) R.rechazo(d); return r; }, function () { return r; });
         if (!r.ok) return r;
@@ -825,7 +864,7 @@
       if (btn) btn.disabled = true;
       return C.revisar(state.cart, byId).catch(function () { return []; }).then(function (falta) {
         if (btn) btn.disabled = false;
-        if (falta && falta.length) { toast('No hay suficientes unidades: ' + falta.join(', ') + '. Cámbialo en el carrito para poder pagar.'); return; }
+        if (falta && falta.length) { avisoLargo('No hay suficientes unidades: ' + falta.join(', ') + '. Cámbialo en el carrito para poder pagar.'); return; }
         return op.apply(self, args);
       });
     };
@@ -852,7 +891,7 @@
       return res;
     };
     // Ya no se abre el link donde el cliente escribe el valor a mano
-    openPayLink = function () { toast(R.aviso() || 'No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
+    openPayLink = function () { var m = motivo; motivo = ''; if (m) { avisoLargo(m); return; } toast(R.aviso() || 'No pudimos abrir el pago en línea. Intenta otra vez en un momento o envíanos tu pedido por WhatsApp.'); };
     // El pago se abre en la página completa (no dentro de la tienda): así PSE y Bancolombia,
     // que llevan al banco, no quedan en blanco. Wompi devuelve al cliente con ?id=<transacción>.
     var TOP = window; try { if (window.top.location.href) TOP = window.top; } catch (e) {}
