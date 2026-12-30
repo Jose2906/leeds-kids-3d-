@@ -12,13 +12,13 @@
     memoria = v; try { localStorage.setItem(CLAVE, v); sessionStorage.setItem(VISITA, Date.now()); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent('lk-consent', { detail: v })); } catch (e) {}
   }
-  // El aviso sale en cada visita: al abrir la tienda, o al volver después de 30 minutos. Mientras la persona no cambie
+  // El aviso sale en cada visita: al abrir la tienda, o al volver 30 minutos después de responder. Mientras la persona no cambie
   // su respuesta vale la última que dio. No sale al volver de pagar (?id=…), para no tapar la confirmación de la compra.
   var VISITA = 'lkVisita', MEDIA_HORA = 18e5, visitaNueva = (function () {
     try {
       // La tienda borra el ?id= de la dirección apenas lo lee: se mira con cuál se abrió la página
       var nav = performance.getEntriesByType('navigation')[0], entro = location.search + ' ' + (nav ? nav.name : '');
-      var u = +sessionStorage.getItem(VISITA) || 0; sessionStorage.setItem(VISITA, Date.now());
+      var u = +sessionStorage.getItem(VISITA) || 0; // se anota al responder: si recarga sin responder, el aviso vuelve a salir (y el juego espera)
       return Date.now() - u > MEDIA_HORA && !/[?&]id=/.test(entro);
     } catch (e) { return false; }
   })();
