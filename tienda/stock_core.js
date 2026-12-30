@@ -29,6 +29,65 @@
     (document.head || document.documentElement).appendChild(lg);
   }
 
+  // Portada del juego: reemplaza la portada "Nueva / Colección". Primero se ven los niños y
+  // a los 4 segundos pasa sola a la del juego (una vez, y no si la persona ya está moviendo las portadas)
+  (function () {
+    var FOTO = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@3d230b035e226e92c1633583df8f84b891358926/tienda/portada/';
+    var CSS = '.hslide.sj{background:#0b0d14}.hero .sj .inner{grid-template-columns:minmax(320px,38%) 1fr}.hero .sj .copy{color:#fff}' +
+      '.hero .sj .copy .eyebrow{color:#ffd34d;letter-spacing:.16em;font-weight:700}.hero .sj .copy h2 b{color:#ffd34d;font-weight:inherit}.hero .sj .copy p{max-width:30ch;color:#dfe2ea}' +
+      '.sj .btn{background:#fff;color:#141414;cursor:pointer;font-family:inherit;min-height:50px;padding:14px 34px}.sj .btn:hover{background:#ffd34d}.hero .sj .copy small{display:block;margin-top:14px;color:#b9bdca;font-size:.86rem}' +
+      '.sj picture{display:block;height:100%}.sj .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:35% 50%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%);mask-image:linear-gradient(90deg,transparent 0,#000 16%)}' +
+      '@media (max-width:820px){.hero .sj .inner{grid-template-columns:1fr}.sj picture{height:auto}.hero .sj .photo img{aspect-ratio:1.4;height:auto;object-position:50% 50%;-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 16%);mask-image:linear-gradient(0deg,transparent 0,#000 16%)}.hero .sj .copy{padding-top:4px}.hero .sj .copy .eyebrow,.hero .sj .copy .eyebrow::after{margin-bottom:0;margin-top:0}.hero .sj .copy .eyebrow{margin-bottom:10px}.hero .sj .copy .eyebrow::after{display:none}.hero .sj .copy p{margin:12px 0 16px;font-size:1.05rem;line-height:1.45}}' +
+      '@media (max-width:560px){.sj .btn{width:100%;justify-content:center}}@media (min-width:821px) and (max-width:1180px){.hero .sj .copy{padding-top:18px;padding-bottom:18px}.hero .sj .copy h2{font-size:2.35rem}.hero .sj .copy p{margin:12px 0 18px;font-size:1.02rem}}' +
+      '@media (min-width:561px) and (max-width:820px){.hero .sj .photo img{aspect-ratio:1.75}}';
+    // Hace lo mismo que la barra de arriba (club.js): pide los datos o, si ya los dejó, muestra cómo jugar
+    function participar(d) {
+      var n = 0;
+      (function va() {
+        var b = d.getElementById('lkcBarra');
+        if (b) return b.click();
+        if (++n < 40) return setTimeout(va, 100);
+        window.top.location.href = 'https://leedskids.com.co/ciudad';
+      })();
+    }
+    function pasar(d, t, s) {
+      var W = d.defaultView, hero = t.parentNode, van = 0, toco = false;
+      ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (e) {
+        hero.addEventListener(e, function () { toco = true; }, { passive: true });
+      });
+      var iv = setInterval(function () {
+        if (toco || t.scrollLeft > 5) return clearInterval(iv);
+        // no cuenta mientras un aviso (cookies, juego, políticas) o una prenda tapa la portada
+        var pm = d.getElementById('pm');
+        if (document.hidden || d.querySelector('#lklCk,#lklFondo,#lkc') || (pm && !pm.hidden)) { van = 0; return; }
+        van += 200;
+        var img = s.querySelector('img');
+        if (van < 4000 || (!img.complete && van < 12000)) return; // espera a que la foto haya cargado
+        clearInterval(iv);
+        var quieto = W.matchMedia && W.matchMedia('(prefers-reduced-motion:reduce)').matches;
+        t.scrollTo({ left: s.offsetLeft - t.offsetLeft, behavior: quieto ? 'auto' : 'smooth' });
+      }, 200);
+    }
+    function portada() {
+      var f = document.getElementById('leeds-kids-tienda'), d = null;
+      try { d = f && f.contentDocument; } catch (e) {}
+      var t = d && d.getElementById('heroTrack');
+      if (!t || !d.querySelector('.hero-ctrl') || t.querySelector('.sj')) return;
+      var st = d.createElement('style'); st.textContent = CSS; d.head.appendChild(st);
+      var s = d.createElement('div'); s.className = 'hslide sj'; s.setAttribute('aria-roledescription', 'portada');
+      s.innerHTML = '<div class="inner"><div class="copy"><span class="eyebrow">Ciudad Leeds 3D</span><h2>Juega y gana hasta <b>50%</b> de descuento</h2>' +
+        '<p>Recorre la ciudad, encuentra las 5 monedas y abre tu cajita sorpresa.</p><div class="ctas"><button type="button" class="btn">Participar</button></div><small>Todos ganan: mínimo 10%.</small></div>' +
+        '<div class="photo"><picture><source media="(max-width:560px)" srcset="' + FOTO + 'juego-cel.webp"><img src="' + FOTO + 'juego-pc.webp" alt="Ciudad Leeds de noche: un niño frente a la tienda Conjuntos Leeds Kids" width="1611" height="1006"></picture></div></div>';
+      s.querySelector('.btn').onclick = function () { participar(d); };
+      var vieja = t.querySelector('.s2');
+      if (vieja) vieja.remove();
+      t.appendChild(s);
+      pasar(d, t, s);
+      for (var i = 0; i < t.children.length; i++) t.children[i].setAttribute('aria-label', (i + 1) + ' de ' + t.children.length);
+    }
+    var n = 0, iv = setInterval(function () { try { portada(); } catch (e) {} if (++n > 600) clearInterval(iv); }, 100);
+  })();
+
   var ACTIVO = true; // true = visible para todos los clientes
 
   var q = location.search || '';
