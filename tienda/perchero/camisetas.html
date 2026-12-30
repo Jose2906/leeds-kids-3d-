@@ -77,7 +77,14 @@ header{display:none!important}.velo,.cajon{display:none!important}
 .tallas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
 .tallas button{width:44px;height:44px;border-radius:50%;border:1px solid #a9a299;font-weight:700;font-size:15px;background:#fff8}
 .tallas button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.falta .tallas button{border-color:var(--red)}.falta #rotulo{color:var(--red)}
+.tallas button{position:relative}
+.tallas button.no{background:#ece8e1;border-color:#ddd7cd;color:#a39d94;text-decoration:line-through;cursor:not-allowed}
+.tallas button i{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);font:700 10px/1 "DM Sans",sans-serif;white-space:nowrap;pointer-events:none;color:var(--red)}
+.tallas button.no i{color:#6b665f}
+.tallas.marcada{row-gap:24px;padding-bottom:14px}
+@media(max-width:310px){.tallas button.no i{display:none}}
+#agregar:disabled{opacity:.45;cursor:not-allowed}
+.falta .tallas button:not(.no){border-color:var(--red)}.falta #rotulo{color:var(--red)}
 #rotulo{font-size:15px;font-weight:500}
 .negro{display:block;width:100%;min-height:54px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
 .negro:active{transform:scale(.985)}
@@ -92,7 +99,7 @@ header{display:none!important}.velo,.cajon{display:none!important}
  .abierto .ficha{transform:none}
  .ficha h2{font-size:19px;line-height:1.15;margin:0 0 4px}.ficha .gris{font-size:14px}.ficha .precio{margin-top:4px}
  .lados{position:absolute;top:8px;right:18px;margin:0;gap:16px}#num{display:none}.ficha h2{padding-right:150px}
- .tallas{gap:6px;margin:6px 0 12px;flex-wrap:nowrap}.tallas button{flex:1;width:auto;max-width:48px;height:44px;border-radius:14px}
+ .tallas{gap:6px;margin:6px 0 12px;flex-wrap:nowrap}.tallas button{flex:1;width:auto;max-width:48px;height:44px;border-radius:14px}.tallas button i{font-size:8.5px;letter-spacing:-.01em}
  .tienda{margin-top:10px}
  .sola .lados{margin:0}.sola .comprar{margin-top:14px}
 }
@@ -184,10 +191,20 @@ let ocio=0,W=1,H=1,VH=7,VW=7,ultimo=-1,visible=parent===self,vista=parent===self
 $('tallas').innerHTML=TALLAS.map(t=>`<button data-t="${t}" aria-pressed="false" aria-label="Talla ${t}">${t}</button>`).join('');
 function ponTalla(t){talla=t;$('ficha').classList.remove('falta');$('rotulo').textContent=t?'Talla '+t:'Talla';
   for(const b of $('tallas').children)b.setAttribute('aria-pressed',String(+b.dataset.t===t))}
-$('tallas').onclick=e=>{const t=e.target.dataset.t;if(t)ponTalla(+t)};
-function abrir(i){if(abierto)return;sel=i;abierto=true;const p=P[i%NP];ponTalla(null);
+$('tallas').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)ponTalla(+b.dataset.t)};
+// Unidades de cada talla: las mismas de la tienda (stock_core.js, en la página de arriba). Si aún no cargan, null y nada se tacha.
+function unidades(nombre,t){try{for(let w=parent,k=0;k<5;k++){if(w.__lkStockTalla)return w.__lkStockTalla(nombre,t);if(w===w.parent)break;w=w.parent}}catch(_){}return null}
+function marcaTallas(){if(sel<0)return;const nombre=P[sel%NP].tienda;let hay=0,sabe=false,marca=false;
+  for(const b of $('tallas').children){const t=+b.dataset.t,u=unidades(nombre,t),no=u!==null&&u<=0,pocas=u!==null&&u>0&&u<=2,q=no?'Agotada':pocas?'¡Últimas!':'';
+    if(u!==null)sabe=true;if(!no)hay++;if(q)marca=true;
+    if((b.dataset.q||'')!==q){b.dataset.q=q;b.innerHTML=t+(q?`<i>${q}</i>`:'');b.classList.toggle('no',no);b.disabled=no;b.setAttribute('aria-label','Talla '+t+(no?', agotada':pocas?', últimas unidades':''))}
+    if(no&&talla===t)ponTalla(null)}
+  $('tallas').classList.toggle('marcada',marca);
+  const b=$('agregar'),fin=sabe&&!hay;if(b.disabled!==fin){b.disabled=fin;b.textContent=fin?'Agotada':'Agregar al carrito'}}
+setInterval(()=>{if(abierto)marcaTallas()},700);
+function abrir(i){if(abierto)return;sel=i;abierto=true;const p=P[i%NP];ponTalla(null);marcaTallas();
   $('num').textContent=`${i%NP+1} de ${NP}`;$('fNombre').textContent=p.n;$('fDesc').textContent=p.d;$('fPrecio').innerHTML=precio(p);
-  $('agregar').textContent='Agregar al carrito';lado(false);
+  $('agregar').textContent=$('agregar').disabled?'Agotada':'Agregar al carrito';lado(false);
   ocio=0;rot=quieto?0:-Math.PI*2+.2;rotMeta=0;vel=0;app.classList.add('abierto');$('ficha').inert=false;$('pie').inert=true;$('cerrar').focus({preventScroll:true})}
 function cerrar(){if(!abierto)return;abierto=false;atras=false;rot=Math.atan2(Math.sin(rot),Math.cos(rot));rotMeta=0;
   const d=mod(sel-pos+N/2,N)-N/2;meta=pos+d;encima=-1;app.classList.remove('abierto');$('ficha').inert=true;$('pie').inert=false;cv.focus({preventScroll:true})}
