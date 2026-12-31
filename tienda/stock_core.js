@@ -33,7 +33,8 @@
   // a los 4 segundos pasa sola a la del juego (una vez, y no si la persona ya está moviendo las portadas)
   (function () {
     var FOTO = 'https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@3d230b035e226e92c1633583df8f84b891358926/tienda/portada/';
-    var CSS = '.hslide.sj{background:#0b0d14}.hero .sj .inner{grid-template-columns:minmax(320px,38%) 1fr}.hero .sj .copy{color:#fff}' +
+    // El botón azul «Entrar a Ciudad Leeds 3D» lo pone la página de GoHighLevel; aquí se esconde
+    var CSS = '.hero .lk-city{display:none!important}.hslide.sj{background:#0b0d14}.hero .sj .inner{grid-template-columns:minmax(320px,38%) 1fr}.hero .sj .copy{color:#fff}' +
       '.hero .sj .copy .eyebrow{color:#ffd34d;letter-spacing:.16em;font-weight:700}.hero .sj .copy h2 b{color:#ffd34d;font-weight:inherit}.hero .sj .copy p{max-width:30ch;color:#dfe2ea}' +
       '.sj .btn{background:#fff;color:#141414;cursor:pointer;font-family:inherit;min-height:50px;padding:14px 34px}.sj .btn:hover{background:#ffd34d}.hero .sj .copy small{display:block;margin-top:14px;color:#b9bdca;font-size:.86rem}' +
       '.sj picture{display:block;height:100%}.sj .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:35% 50%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%);mask-image:linear-gradient(90deg,transparent 0,#000 16%)}' +
