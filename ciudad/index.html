@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
 <title>Leeds Kids · Mini ciudad 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>/* Inventario de la tienda (el mismo enlace de solo lectura que usa leedskids.com.co): se pide apenas abre la página, mientras baja el motor 3D.
+   Se guarda una copia en el equipo: si es de hace menos de 10 minutos se usa de una vez; si el inventario no responde a tiempo, se usa la última copia. */
+(function(){var API='https://script.google.com/macros/s/AKfycbx5lZxmKeO40XcAiOqa_MOr7uk9VA47TOs-MLm_Bu6-4eFJ-IPmO1YH8prcCO8CzTIJ/exec',K='lkInv1',c=null;
+try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!c||!c.d||!Array.isArray(c.d.p)||!c.d.p.length)c=null;
+function pedir(ms){return new Promise(function(ok){var fin=0,t=setTimeout(function(){if(!fin){fin=1;ok(null)}},ms);if(!window.fetch){fin=1;clearTimeout(t);ok(null);return}
+fetch(API+'?_='+Date.now(),{cache:'no-store',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!Array.isArray(d.p)||!d.p.length)throw 0;try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}if(!fin){fin=1;clearTimeout(t);ok(d)}}).catch(function(){if(!fin){fin=1;clearTimeout(t);ok(null)}})})}
+if(/[?&]inv=0(&|$)/.test(location.search))window.__lkInv=Promise.resolve(null);
+else if(c&&Date.now()-c.t<6e5){window.__lkInv=Promise.resolve(c.d);pedir(20000)}
+else window.__lkInv=pedir(c?3000:6000).then(function(d){return d||(c&&c.d)||null});})();</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#f6f4ef;--mut:#a9b0bc;--pan:#11151cf5;--ac:#48b4ff;--line:#ffffff1f;--card:#ffffff0d;--ok:#5ee0b0;--ph:#f2efe9}
@@ -236,21 +245,12 @@ if(document.body)aviso();else document.addEventListener('DOMContentLoaded',aviso
 <div id="prob" role="dialog" aria-modal="true" aria-label="Probador de Leeds Kids"></div>
 <div id="load">Construyendo la ciudad…</div><script>/* Si algo falla mientras se arma la ciudad, se muestra el motivo y un botón Reintentar */(function(){var t0=Date.now(),shown=0;function show(m){var l=document.getElementById("load");if(!l||shown||window.__lkStop||l.style.opacity==="0")return;shown=1;l.innerHTML='<div style="max-width:360px">No se pudo armar la ciudad.<br><small style="opacity:.7;font-size:13px">'+String(m||"error").replace(/[<>&]/g,"").slice(0,160)+'</small><br><small style="opacity:.75;font-size:13.5px;display:block;margin-top:10px">Si se repite, cierra el navegador del todo (Safari o Chrome) y ábrelo otra vez.</small><button onclick="location.reload()" style="margin-top:14px;padding:12px 22px;border-radius:999px;border:0;background:#48b4ff;color:#06111b;font:600 16px system-ui">Reintentar</button><br><a href="/" style="display:inline-block;margin-top:14px;color:#a9b0bc;font:15px system-ui">Ver la tienda sin 3D</a></div>'}window.addEventListener("error",function(e){if(e&&e.message)show(e.message)});window.addEventListener("unhandledrejection",function(e){show(e&&e.reason&&(e.reason.message||e.reason))});setTimeout(function(){show("Tardó demasiado ("+Math.round((Date.now()-t0)/1000)+" s)")},45000)})();</script>
 
-<script>/* Inventario de la tienda (el mismo enlace de solo lectura que usa leedskids.com.co): se pide apenas abre la página, mientras baja el motor 3D.
-   Se guarda una copia en el equipo: si es de hace menos de 10 minutos se usa de una vez; si el inventario no responde a tiempo, se usa la última copia. */
-(function(){var API='https://script.google.com/macros/s/AKfycbx5lZxmKeO40XcAiOqa_MOr7uk9VA47TOs-MLm_Bu6-4eFJ-IPmO1YH8prcCO8CzTIJ/exec',K='lkInv1',c=null;
-try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!c||!c.d||!Array.isArray(c.d.p)||!c.d.p.length)c=null;
-function pedir(ms){return new Promise(function(ok){var fin=0,t=setTimeout(function(){if(!fin){fin=1;ok(null)}},ms);if(!window.fetch){fin=1;clearTimeout(t);ok(null);return}
-fetch(API+'?_='+Date.now(),{cache:'no-store',credentials:'omit'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!Array.isArray(d.p)||!d.p.length)throw 0;try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}if(!fin){fin=1;clearTimeout(t);ok(d)}}).catch(function(){if(!fin){fin=1;clearTimeout(t);ok(null)}})})}
-if(/[?&]inv=0(&|$)/.test(location.search))window.__lkInv=Promise.resolve(null);
-else if(c&&Date.now()-c.t<6e5){window.__lkInv=Promise.resolve(c.d);pedir(20000)}
-else window.__lkInv=pedir(c?3000:6000).then(function(d){return d||(c&&c.d)||null});})();</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Jose2906/leeds-kids-3d-@37a21c8cd62da2281192062ab2484bce7741f0eb/ciudad/motor/three.r128.leeds.min.js"></script>
+<script>/* Si el motor de la ciudad no baja, se usa el original (funciona igual, arranca más lento) */window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (async()=>{
 const __FNT=(()=>{try{return Promise.race([document.fonts.load('600 40px Outfit'),new Promise(r=>setTimeout(r,1500))]).catch(()=>0)}catch(_){return 0}})();
-const __INV=await(window.__lkInv||null);
 const $=s=>document.querySelector(s);
 /* =====================================================================
    CONFIGURACIÓN DE LA TIENDA  (edita solo esta sección para el catálogo)
@@ -300,8 +300,8 @@ function armarCatalogo(inv){const out=[],ids={},seen={},S={},NOM={},NOMW={},nuev
  else WEBX.forEach(r=>add(r[0],r[1],r[2],r[3],r[4],r[5],SNAP[r[0]]));
  WEBCAT.forEach(r=>{const k=nz(r[1]);let st;if(vivo){const id=r[6]||NOMW[k]||NOM[k]||'';st=id&&S[id]}else st=SNAP[r[0]];add(r[0],r[1],r[2],r[3],r[4],r[5],st)});
  return out}
-const CATALOGO=armarCatalogo(__INV);
-const CONJ=CATALOGO.filter(p=>p.cat==='Conjuntos'),CAMI=CATALOGO.filter(p=>p.cat==='Camisetas');
+/* Se llenan en ponCatalogo(), cuando llega el inventario: mientras tanto se adelantan fachadas, texturas y materiales */
+let CATALOGO=[],CONJ=[],CAMI=[];
 /* Reparto: paredes (cuadros con foto) y percheros. Conjuntos Leeds Kids: conjuntos en las paredes y todas las camisetas en los percheros.
    Sport: el resto de conjuntos. Moda Urbana: camisetas. Toda prenda con unidades queda en alguna tienda. */
 const cupoB=o=>o.w>=20?9:7,cupoL=o=>(o.d||0)>=14?4:3;
@@ -321,7 +321,8 @@ const TIENDAS=[
  {id:'accesorios',name:'ACCESORIOS',short:'Accesorios',ac:'#c9a2ff',style:'glass',kind:'cream',w:13,d:11,up:5,a:.66,props:'acc'}];
 /* ======================= FIN DE LA CONFIGURACIÓN ======================= */
 
-const PRODS={};CATALOGO.forEach(p=>PRODS[p.id]=p);
+const PRODS={};
+function ponCatalogo(inv){CATALOGO=armarCatalogo(inv);CONJ=CATALOGO.filter(p=>p.cat==='Conjuntos');CAMI=CATALOGO.filter(p=>p.cat==='Camisetas');CATALOGO.forEach(p=>PRODS[p.id]=p);cart=loadCart();saveCart()}
 const imgURL=f=>!f?'':/^https?:/.test(f)?f:IMGB+f;
 const fmt=n=>'$'+Math.round(n).toLocaleString('es-CO');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -364,18 +365,18 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(600,32,16),new THREE.ShaderMat
  fragmentShader:'uniform float uK;varying vec3 v;float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y);}float B(vec2 p){return N(p)*.5+N(p*2.1+3.)*.27+N(p*4.3+7.)*.15+N(p*8.7)*.08;}void main(){float h=v.y;vec3 top=mix(vec3(.03,.05,.14),vec3(.24,.47,.84),uK),mid=mix(vec3(.2,.25,.42),vec3(.58,.75,.93),uK),hor=mix(vec3(.96,.6,.42),vec3(.93,.92,.88),uK);float sd=max(0.,dot(normalize(vec3(v.x,0.,v.z)+1e-4),normalize(vec3(-.6,0.,-.8))));vec3 c=mix(mid,top,smoothstep(.04,.55,h));c=mix(c,hor,(1.-smoothstep(-.02,.22,h))*(.3+.7*pow(sd,2.5)));if(h>.02){vec2 q=v.xz/(h+.16)*1.25;float d=smoothstep(.5,.74,B(q+4.));float l=B(q+4.+vec2(.12,.16));vec3 nc=mix(mix(vec3(.2,.22,.34),vec3(.34,.33,.44),1.-l),mix(vec3(1.,.99,.97),vec3(.8,.86,.93),smoothstep(.45,.8,l)),uK);c=mix(c,nc,d*smoothstep(.03,.2,h)*.92);}{float a=atan(v.z,v.x);float m1=.17+.05*sin(a*3.+1.)+.032*sin(a*7.+2.)+.014*sin(a*17.)+.006*sin(a*41.),m2=.105+.03*sin(a*4.+4.)+.018*sin(a*9.)+.008*sin(a*23.);vec3 g1=mix(vec3(.1,.13,.24),vec3(.5,.66,.78),uK),g2=mix(vec3(.07,.1,.17),vec3(.4,.6,.52),uK);c=mix(c,g1,smoothstep(.004,-.004,h-m1));c=mix(c,mix(g2,g1,smoothstep(.0,.12,h)*.35),smoothstep(.004,-.004,h-m2));}if(h<0.)c=mix(mix(vec3(.3,.33,.44),vec3(.72,.76,.8),uK),c,smoothstep(-.1,0.,h));gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-1;S.add(sky);
 let starM;{const n=TOUCH?350:700,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,e=.18+Math.random()*1.3;p[i*3]=Math.cos(a)*Math.cos(e)*520;p[i*3+1]=Math.sin(e)*520;p[i*3+2]=Math.sin(a)*Math.cos(e)*520}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));starM=new THREE.PointsMaterial({color:0xdfe8ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});sky.add(new THREE.Points(g,starM))}
-const ENV={};
-function buildEnv(day){try{const pm=new THREE.PMREMGenerator(R);const t=tex(1024,512,(x)=>{const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,day?'#4a7cc4':'#0d1733');g.addColorStop(.6,day?'#9cc2ea':'#4c5f8c');g.addColorStop(1,day?'#eef0ec':'#e8a27a');x.fillStyle=g;x.fillRect(0,0,1024,256);
+const ENV={};let ENVG=null;
+function buildEnv(day){try{const pm=ENVG||(ENVG=new THREE.PMREMGenerator(R));const t=tex(1024,512,(x)=>{const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,day?'#4a7cc4':'#0d1733');g.addColorStop(.6,day?'#9cc2ea':'#4c5f8c');g.addColorStop(1,day?'#eef0ec':'#e8a27a');x.fillStyle=g;x.fillRect(0,0,1024,256);
   x.fillStyle=day?'#8a8f96':'#22262f';x.fillRect(0,256,1024,256);for(let k=0;k<70;k++){const bx=k*15+Math.random()*8,bw=10+Math.random()*16,bh=20+Math.random()*70;x.fillStyle=day?'#9aa1aa':'#151820';x.fillRect(bx,256-bh,bw,bh+4);if(!day)for(let yy=256-bh+4;yy<252;yy+=6)for(let xx=bx+2;xx<bx+bw-2;xx+=4)if(Math.random()<.4){x.fillStyle=Math.random()<.8?'#ffcf8f':'#a9d0ff';x.fillRect(xx,yy,2,3)}}},1,1,1);
- const e=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();return e}catch(_){return null}}
+ const e=pm.fromEquirectangular(t).texture;t.dispose();return e}catch(_){return null}}
 
 /* ---------- texturas ---------- */
 const ANI=Math.min(8,R.capabilities.getMaxAnisotropy());
 /* En celulares las texturas grandes se dibujan a la mitad de resolución (4 veces menos memoria) */
 function tex(w,h,fn,rx=1,ry=1,clamp,lin){const k=(PHONE||LQ)&&w*h>=262144?.5:1,c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const cx=c.getContext('2d');if(k!==1)cx.scale(k,k);fn(cx,w,h);const t=new THREE.CanvasTexture(c);t.encoding=lin?THREE.LinearEncoding:THREE.sRGBEncoding;if(!clamp)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=ANI;return t}
 function speck(x,w,h,n,a,b){for(let i=0;i<n;i++){const v=a+Math.random()*(b-a)|0;x.fillStyle=`rgba(${v},${v},${v+4},.35)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}}
-function nrm(t,str=2){const c=t.image,w=c.width,h=c.height,src=c.getContext('2d').getImageData(0,0,w,h).data,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),im=x.createImageData(w,h),d=im.data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=(src[i*4]+src[i*4+1]+src[i*4+2])/765;
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(L[j*w+(i+1)%w]-L[j*w+(i-1+w)%w])*str,dy=(L[((j+1)%h)*w+i]-L[((j-1+h)%h)*w+i])*str,l=Math.hypot(dx,dy,1),k=(j*w+i)*4;d[k]=(-dx/l*.5+.5)*255;d[k+1]=(dy/l*.5+.5)*255;d[k+2]=(1/l*.5+.5)*255;d[k+3]=255}
+function nrm(t,str=2){const c=t.image,w=c.width,h=c.height,src=c.getContext('2d').getImageData(0,0,w,h).data,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),im=x.createImageData(w,h),d=im.data,L=new Float32Array(w*h);for(let i=0,q=0;i<w*h;i++,q+=4)L[i]=(src[q]+src[q+1]+src[q+2])/765;
+ for(let j=0,k=0;j<h;j++){const f=j*w,ab=(j+1)%h*w,ar=(j-1+h)%h*w;for(let i=0;i<w;i++,k+=4){const dx=(L[f+(i+1===w?0:i+1)]-L[f+(i?i-1:w-1)])*str,dy=(L[ab+i]-L[ar+i])*str,l=1/Math.sqrt(dx*dx+dy*dy+1);d[k]=(-dx*l*.5+.5)*255;d[k+1]=(dy*l*.5+.5)*255;d[k+2]=(l*.5+.5)*255;d[k+3]=255}}
  x.putImageData(im,0,0);const n=new THREE.CanvasTexture(o);n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.copy(t.repeat);n.anisotropy=ANI;return n}
 const T={};
 T.asph=tex(1024,1024,(x)=>{x.fillStyle='#34373d';x.fillRect(0,0,1024,1024);speck(x,1024,1024,42000,20,110);
@@ -1154,7 +1155,7 @@ $('#prompt').addEventListener('click',()=>interact());
 /* ---------- carrito ---------- */
 let near=null,cart=[];
 function loadCart(){let raw=[];try{raw=JSON.parse(store.get(LOCAL_CART,'[]'))}catch(_){}const out=[];(Array.isArray(raw)?raw:[]).forEach(i=>{if(!i||!PRODS[i.id])return;const s=String(i.s);if(!PRODS[i.id].tallas.includes(s))return;const q=Math.max(1,Math.min(lim(PRODS[i.id],s),i.q|0||1)),ex=out.find(o=>o.id===i.id&&o.s===s);ex?ex.q=Math.min(STOCK,ex.q+q):out.push({id:i.id,s,q})});return out}
-cart=loadCart();
+/* se lee y se guarda en ponCatalogo(): antes de tener el catálogo se borraría lo que la persona ya había agregado */
 const cartCount=()=>cart.reduce((a,b)=>a+b.q,0);
 function saveCart(bump){const c=$('#cc');c.textContent=cartCount();if(bump){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}store.set(LOCAL_CART,JSON.stringify(cart));syncWeb()}
 /* Copia del carrito en el formato que usaba la versión anterior ('leeds-cart-v3': [{id,size,qty}]).
@@ -1167,7 +1168,6 @@ function cartText(){return 'Pedido Leeds Kids:\n'+cart.map(i=>{const p=PRODS[i.i
    lee este parámetro, deja esas prendas en el carrito de la tienda y lo abre listo para pagar con Wompi. */
 function goPay(){if(!cart.length)return;/* copia para la tienda: las prendas nuevas de la app aparecen allá unos segundos después de abrir */try{localStorage.setItem('lk-ciudad-cart',JSON.stringify({t:Date.now(),l:cart.map(i=>({id:i.id,size:+i.s,qty:i.q}))}))}catch(_){}const q=cart.map(i=>`${i.id}:${i.s}:${i.q}`).join(','),url=WEB+'?lk_cart='+encodeURIComponent(q)+JUEGO.q();try{window.top.location.href=url}catch(_){const w=window.open(url,'_blank');if(!w)location.href=url}}
 function copyText(t){const ok=()=>toast('Pedido copiado');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>legacy());else legacy();function legacy(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy')}catch(_){}a.remove();r?ok():toast('No se pudo copiar. Selecciona el texto manualmente.')}}
-saveCart();
 
 /* ---------- interfaz ---------- */
 let tt;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -1300,9 +1300,11 @@ $('#fitAdd').onclick=()=>{if(wearing)openProd(wearing)};$('#fitOff').onclick=()=
 let dayT=+store.get('lk_day','1')>.5?1:0,dayK=-1;
 const DAYF=new THREE.Color(0xc9d6e2),NIGHTF=new THREE.Color(0x2c3350),SUNC=new THREE.Color(0xfff1dc),MOONC=new THREE.Color(0x9fb4ff),HSD=new THREE.Color(0xb7cbe8),HSN=new THREE.Color(0x6d7fb0);
 function setDay(v){dayT=v;store.set('lk_day',String(v));$('#dayLb').textContent=v?'Noche':'Día';$('#dayIc').innerHTML=v?'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';$('#bDay').setAttribute('aria-label',v?'Cambiar a noche':'Cambiar a día')}
+/* reflejos de día o de noche: se arman la primera vez que hacen falta */
+function env(day){const k=day?'d':'n';return k in ENV?ENV[k]:(ENV[k]=buildEnv(day))}
 function applyDay(k){if(FT.wU)FT.wU.uD.value=k;skyU.uK.value=k;S.fog.color.copy(NIGHTF).lerp(DAYF,k);S.background.copy(S.fog.color);hemi.intensity=.36+.36*k;hemi.color.copy(HSN).lerp(HSD,k);sun.intensity=.3+1.5*k;sun.color.copy(MOONC).lerp(SUNC,k);
  FACADES.forEach(m=>m.emissiveIntensity=1.25-1.12*k);if(lampMat)lampMat.opacity=.8*(1-k);M.globo.color.setRGB(1,.82+.1*k,.55+.33*k);M.pool.opacity=.5*(1-k);starM.opacity=.65*(1-k);SPOTS.forEach(s=>s.intensity=.6+1.4*(1-k));
- S.environment=k>.5?ENV.d:ENV.n;SUNV.copy(SUNN).lerp(SUND,k).normalize().multiplyScalar(130);R.toneMappingExposure=.95+.12*(1-k)}
+ S.environment=env(k>.5);SUNV.copy(SUNN).lerp(SUND,k).normalize().multiplyScalar(130);R.toneMappingExposure=.95+.12*(1-k)}
 $('#bDay').onclick=()=>setDay(dayT>.5?0:1);setDay(dayT);
 
 /* ---------- minimapa ---------- */
@@ -1534,19 +1536,32 @@ const JUEGO=(()=>{
   get coins(){return coins},get st(){return st},get caja(){return caja},falta,pedir,tomar,ganar}})();
 
 /* ---------- arranque ---------- */
-async function start(){try{await __FNT}catch(_){}
- city();ENV.d=buildEnv(1);ENV.n=buildEnv(0);makeSignals();drawMapBg();size();JUEGO.init();
+/* Materiales: la tarjeta gráfica los arma todos a la vez mientras la página sigue viva. Antes se armaban de a uno en el primer
+   dibujo, con la página trancada: en PC con Windows esa era la espera más larga. Si el equipo no lo permite, sigue como antes. */
+/* Primer envío: un ejemplo de cada clase de material, antes de que llegue el inventario, para que se vayan armando durante esa espera.
+   No incluye M.curb, que cambia al construir las calles. Si se quita o cambia un material no pasa nada: se arma después, como siempre. */
+function adelanta(){if(!THREE.LEEDS)return;const g=new THREE.Group();try{const pon=(m,ins)=>{if(!m)return;const o=ins?new THREE.InstancedMesh(GEO.b,m,1):new THREE.Mesh(GEO.b,m);o.receiveShadow=true;g.add(o)};
+ 'marco fpiedra white neon ne_infantiles pa_infantiles roof teja'.split(' ').forEach(k=>pon(M[k]));'steel white neon warm rug inwall pot leaf3 leaf3_t pool aoR globo aguaJ lobby somb0 toldo0 floorS palm co_infantiles'.split(' ').forEach(k=>pon(M[k],1));FACADES.forEach(m=>pon(m));
+ S_add.call(S,g);applyDay(dayT);R.compile(S,cam);R.getContext().flush()}catch(_){}S.remove(g)}
+async function materiales(){if(!THREE.LEEDS)return;try{const gl=R.getContext(),ex=gl.getExtension('KHR_parallel_shader_compile');
+ applyDay(dayT);R.compile(S,cam);gl.flush();if(!ex)return;const t0=performance.now();let L=R.info.programs.slice();
+ while(L.length&&performance.now()-t0<15000){L=L.filter(p=>p.program&&gl.getProgramParameter(p.program,ex.COMPLETION_STATUS_KHR)===false);if(L.length)await new Promise(r=>setTimeout(r,8))}}catch(_){}}
+async function start(){
+ /* mientras llega el inventario se adelanta lo que no depende de él */
+ ['cream','brick','concrete','white','stone','sage','dark','terra'].forEach(FMg);env(dayT>.5);adelanta();
+ const inv=await Promise.resolve(window.__lkInv||null).catch(()=>null);try{await __FNT}catch(_){}
+ ponCatalogo(inv);city();makeSignals();drawMapBg();size();JUEGO.init();
  {const sp=SHOPS.find(s=>s.id==='sport')||SHOPS[0],[bx,bz]=AT(sp.a+.35,RR(sp.a+.35)-ROADW/2-2.5);BALL.p.set(bx,1,bz)}
  hero.position.copy(PL.p);hero.rotation.y=PL.face;dayK=-1;
  /* el primer dibujo (compila los materiales y sube lo que se ve) se hace antes de mostrar el botón */
- try{frame(performance.now())}catch(_){}armaWQ();await new Promise(r=>setTimeout(r,30));
+ await materiales();try{frame(performance.now())}catch(_){}armaWQ();await new Promise(r=>setTimeout(r,30));
  $('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),600);
  const go=$('#go'),gc=$('#goCat');go.disabled=gc.disabled=false;try{sessionStorage.removeItem('lkFallos')}catch(_){}setTimeout(()=>{try{sessionStorage.removeItem('lkCityBoot')}catch(_){}},20000);go.textContent='Entrar a la ciudad';go.focus();
  const enter=()=>{$('#intro').remove();playing=true;qEsp=Math.max(qEsp,3);yaw=0;pitch=.3;CT.set(PL.p.x,PL.p.y+1.35,PL.p.z);cv.focus();toast(TOUCH?'Usa la palanca para caminar':'Haz clic en la ciudad para girar la cámara')};
  go.onclick=enter;gc.onclick=()=>{enter();openDir('cat')};
- requestAnimationFrame(loop)}
+ requestAnimationFrame(loop);setTimeout(()=>env(!(dayT>.5)),4000)}
 /* acceso para desarrollo y pruebas desde la consola */
-window.LK={juego:JUEGO,tp:teleport,S,M,T,cam,render:()=>R.render(S,cam),CATALOGO,TIENDAS,get cart(){return cart},PL,SHOPS,INT,openProd:id=>openProd(PRODS[id]),openCart,openDir,goShop:id=>goShop(SHOPS.find(s=>s.id===id)),goToProduct:id=>goToProduct(PRODS[id]),setDay,dress:id=>dress(id?PRODS[id]:null),state:()=>({playing,modal,near:near&&(near.t==='btn'?near.label:near.d.id),inShop:inShop&&inShop.id,wearing:wearing&&wearing.id,fit:!!fit,pos:[PL.p.x,PL.p.y,PL.p.z],zone:zoneTxt}),stop:()=>{running=false},step:(n=1,ms=16.7)=>{for(let i=0;i<n;i++)frame(last+ms)}};
+window.LK={juego:JUEGO,tp:teleport,S,M,T,cam,render:()=>R.render(S,cam),get CATALOGO(){return CATALOGO},TIENDAS,get cart(){return cart},PL,SHOPS,INT,openProd:id=>openProd(PRODS[id]),openCart,openDir,goShop:id=>goShop(SHOPS.find(s=>s.id===id)),goToProduct:id=>goToProduct(PRODS[id]),setDay,dress:id=>dress(id?PRODS[id]:null),state:()=>({playing,modal,near:near&&(near.t==='btn'?near.label:near.d.id),inShop:inShop&&inShop.id,wearing:wearing&&wearing.id,fit:!!fit,pos:[PL.p.x,PL.p.y,PL.p.z],zone:zoneTxt}),stop:()=>{running=false},step:(n=1,ms=16.7)=>{for(let i=0;i<n;i++)frame(last+ms)}};
 setTimeout(start,30);
 })().catch(e=>setTimeout(()=>{throw e}));
 </script>
